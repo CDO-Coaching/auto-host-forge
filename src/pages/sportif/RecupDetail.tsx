@@ -363,7 +363,7 @@ export default function RecupDetail() {
     if (chainPendingRef.current) {
       chainPendingRef.current = false;
       const nextIdx = stepIdx + 1;
-      if (nextIdx >= steps.length) { setCompletionOpen(true); return; }
+      if (nextIdx >= steps.length) { reachEnd(); return; }
       const nstep = steps[nextIdx];
       setStepIdx(nextIdx);
       setSegIdx(0);
@@ -411,11 +411,33 @@ export default function RecupDetail() {
 
   const goStep = (idx: number) => {
     if (idx < 0) { setPhase("intro"); return; }
-    if (idx >= steps.length) { setCompletionOpen(true); return; }
+    if (idx >= steps.length) { reachEnd(); return; }
     loadStep(idx);
   };
 
   // ── Validation / fin ─────────────────────────────────────────────────────────
+  // Finir INTÉGRALEMENT le mode guidé marque la séance « faite » tout de suite
+  // (le coach la voit validée), sans attendre que l'athlète remplisse le dialog.
+  // Le dialog ne sert plus qu'à affiner RPE/commentaire si l'athlète le souhaite.
+  const markSessionDone = async () => {
+    if (!sessionId) return;
+    const mins = Math.max(1, Math.round(elapsed / 60));
+    const { error } = await supabase
+      .from("training_sessions")
+      .update({ duration_minutes: mins, completed_at: new Date().toISOString() })
+      .eq("id", sessionId);
+    if (error) { toast({ title: "Erreur", description: "Impossible de valider la séance", variant: "destructive" }); return; }
+    if (feedback.trim()) {
+      await supabase.from("session_exercises").update({ sportif_comment: feedback }).eq("session_id", sessionId);
+    }
+    setSession((s: any) => (s ? { ...s, duration_minutes: mins, completed_at: new Date().toISOString() } : s));
+  };
+
+  const reachEnd = () => {
+    void markSessionDone();   // séance marquée faite immédiatement
+    setCompletionOpen(true);  // RPE / commentaire optionnels
+  };
+
   const handleCompletion = async (data: { date: Date; rpe: number; comment: string; durationMinutes: number }) => {
     const { error } = await supabase
       .from("training_sessions")
