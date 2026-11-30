@@ -4117,15 +4117,40 @@ export default function ClientDetail() {
     );
   };
 
-  // Helper pour obtenir le feedback de la semaine copiée
-  const getExerciseFeedback = (sessionId: number, exerciceName: string) => {
-    const feedbackKey = `${sessionId}-${exerciceName}`;
-    const fb = copiedWeekFeedback[feedbackKey] || null;
-    if (fb && Array.isArray((fb as any).serie_rpe_details)) {
-      // Assainit les éventuelles entrées nulles (séries non renseignées).
-      return { ...fb, serie_rpe_details: (fb as any).serie_rpe_details.map((d: any) => d || {}) } as any;
+  // Feedback réel indexé par ID de ligne (unique par exercice, même si 2 exos
+  // portent le même nom dans la séance). Source de vérité pour l'AFFICHAGE.
+  const feedbackById = useMemo(() => {
+    const m: Record<string, { sportif_rpe?: string | null; sportif_comment?: string | null; skipped?: boolean; serie_rpe_details?: any }> = {};
+    Object.values(sessionExercises).forEach((arr) => {
+      (arr || []).forEach((ex: any) => {
+        const has = ex.sportif_rpe != null || ex.sportif_comment != null || ex.skipped === true || (ex.serie_rpe_details && ex.serie_rpe_details.length > 0);
+        if (has && ex.id) {
+          m[ex.id] = {
+            sportif_rpe: ex.sportif_rpe ?? null,
+            sportif_comment: ex.sportif_comment ?? null,
+            skipped: ex.skipped ?? false,
+            serie_rpe_details: ex.serie_rpe_details ?? null,
+          };
+        }
+      });
+    });
+    return m;
+  }, [sessionExercises]);
+
+  const sanitizeFb = (fb: any) => {
+    if (fb && Array.isArray(fb.serie_rpe_details)) {
+      return { ...fb, serie_rpe_details: fb.serie_rpe_details.map((d: any) => d || {}) };
     }
     return fb;
+  };
+
+  // Helper pour obtenir le feedback d'un exercice.
+  // - exId fourni → on lit la LIGNE précise (dissocie 2 exos de même nom). Pas
+  //   de repli sur le nom : sinon le commentaire d'un homonyme « remonte ».
+  // - sinon → repli sur la map par nom (copie de semaine / aperçu).
+  const getExerciseFeedback = (sessionId: number, exerciceName: string, exId?: string) => {
+    if (exId) return sanitizeFb(feedbackById[exId] || null);
+    return sanitizeFb(copiedWeekFeedback[`${sessionId}-${exerciceName}`] || null);
   };
 
   // Composant pour afficher le feedback

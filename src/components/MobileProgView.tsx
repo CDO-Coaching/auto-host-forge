@@ -1006,7 +1006,14 @@ function SessionCard({
                       sessionId={session.id}
                       isValidated={isValidated}
                       libraryExercises={libraryExercises}
-                      feedback={copiedWeekFeedback?.[`${session.id}-${ex.exercice}`] ?? null}
+                      feedback={(() => {
+                        // Feedback lu sur la LIGNE précise (dissocie 2 exos de même nom).
+                        const e: any = ex;
+                        const has = e.sportif_rpe != null || e.sportif_comment != null || e.skipped === true || (e.serie_rpe_details && e.serie_rpe_details.length > 0);
+                        return has
+                          ? { sportif_rpe: e.sportif_rpe ?? null, sportif_comment: e.sportif_comment ?? null, skipped: e.skipped ?? false, serie_rpe_details: e.serie_rpe_details ?? null }
+                          : null;
+                      })()}
                       onChange={(field, value) => onExerciseChange(ex.id, field, value)}
                       onSerieDetailChange={(si, field, value) => onSerieDetailChange(ex.id, si, field, value)}
                       onDelete={() => onDeleteExercise(ex.id)}
