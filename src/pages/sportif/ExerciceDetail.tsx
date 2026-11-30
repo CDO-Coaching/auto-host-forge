@@ -136,8 +136,21 @@ export default function ExerciceDetail() {
   const [historyOpen, setHistoryOpen] = useState(false);
   const [coachNoteOpen, setCoachNoteOpen] = useState(false);
 
-  // Vérifier si la récupération est en mode EMOM
-  const isEmomRecovery = exercise?.recuperation?.toLowerCase() === 'emom';
+  // Vérifier si la récupération est en mode EMOM.
+  // Robuste : on ignore les espaces et on regarde AUSSI les récup par série
+  // (le coach peut mettre « EMOM » au niveau d'une série, pas de l'exercice),
+  // pour que le bouton « Lancer l'EMOM » apparaisse dans tous les cas.
+  const isEmomRecovery = (() => {
+    const norm = (v: any) => String(v ?? "").trim().toLowerCase();
+    if (norm(exercise?.recuperation) === "emom") return true;
+    let details: any[] = [];
+    try {
+      details = !exercise?.serie_details
+        ? []
+        : (typeof exercise.serie_details === "string" ? JSON.parse(exercise.serie_details) : exercise.serie_details);
+    } catch { details = []; }
+    return Array.isArray(details) && details.some((s) => norm(s?.recuperation) === "emom");
+  })();
   
   // Vérifier si l'exercice est en mode durée (Tabata)
   const isDurationMode = exercise?.is_duration === true;
@@ -470,8 +483,8 @@ export default function ExerciceDetail() {
   const startRecoveryTimer = (serieRecupOverride?: string) => {
     const recup = serieRecupOverride || exercise?.recuperation;
     if (!recup) return;
-    const isEmom = recup.toLowerCase() === 'emom';
-    if (isEmom || recup === "0s") return;
+    const recupNorm = String(recup).trim().toLowerCase();
+    if (recupNorm === 'emom' || recupNorm === "0s" || recupNorm === "0") return;
 
     if (timerInterval) {
       clearInterval(timerInterval);
@@ -1420,7 +1433,7 @@ export default function ExerciceDetail() {
         </Dialog>
 
         {/* EMOM / Tabata buttons */}
-        {exercise.recuperation && isEmomRecovery && (
+        {isEmomRecovery && (
           <Card className="border-2 border-primary/30 bg-primary/5">
             <CardContent className="p-3 sm:p-4">
               <div className="space-y-3">
