@@ -1717,23 +1717,24 @@ export function DesktopProgView(props: DesktopProgViewProps) {
                       <Table className="text-xs [&_td]:py-1 [&_td]:px-2 [&_th]:py-1.5 [&_th]:px-2">
                         <TableHeader>
                           <TableRow>
-                            <TableHead className="min-w-[160px]">Exercice</TableHead>
-                            <TableHead className="min-w-[90px]">Récup</TableHead>
-                            <TableHead className="min-w-[70px]">Reps</TableHead>
-                            <TableHead className="min-w-[80px]">Charge</TableHead>
-                            <TableHead className="min-w-[50px]">RPE</TableHead>
-                            <TableHead className="min-w-[70px]">Tempo</TableHead>
-                            <TableHead className="min-w-[120px]">Comm.</TableHead>
-                            <TableHead className="min-w-[60px]">Séries</TableHead>
-                            <TableHead className="w-[40px] text-center"><Video className="h-4 w-4 mx-auto" /></TableHead>
-                            <TableHead className="w-[32px]" />
-                            <TableHead className="w-[40px]" />
+                            <TableHead className="w-[72px]" />
+                            <TableHead className="min-w-[150px]">Exercice</TableHead>
+                            <TableHead className="w-[80px]">Récup</TableHead>
+                            <TableHead className="w-[56px]">Reps</TableHead>
+                            <TableHead className="w-[62px]">Charge</TableHead>
+                            <TableHead className="w-[42px]">RPE</TableHead>
+                            <TableHead className="w-[56px]">Tempo</TableHead>
+                            <TableHead className="min-w-[90px]">Comm.</TableHead>
+                            <TableHead className="w-[76px]">Séries</TableHead>
+                            <TableHead className="w-[36px] text-center"><Video className="h-4 w-4 mx-auto" /></TableHead>
+                            <TableHead className="w-[28px]" />
+                            <TableHead className="w-[36px]" />
                           </TableRow>
                         </TableHeader>
                         <TableBody>
                           {(sessionExercises[selectedSession.id] ?? []).length === 0 ? (
                             <TableRow>
-                              <TableCell colSpan={10} className="text-center text-muted-foreground py-8">Aucun exercice ajouté.</TableCell>
+                              <TableCell colSpan={12} className="text-center text-muted-foreground py-8">Aucun exercice ajouté.</TableCell>
                             </TableRow>
                           ) : (() => {
                             const exercises = sessionExercises[selectedSession.id] ?? [];
@@ -1750,7 +1751,7 @@ export function DesktopProgView(props: DesktopProgViewProps) {
                               if (bothDifferentGroups) return null; // relier deux groupes distincts n'est pas géré
                               return (
                                 <TableRow key={`conn-${cur.id}`} className="hover:bg-transparent border-0">
-                                  <TableCell colSpan={10} className="p-0">
+                                  <TableCell colSpan={12} className="p-0">
                                     <div className="flex items-center gap-2 px-4 py-0.5">
                                       <div className="h-px flex-1 border-t border-dashed border-border/40" />
                                       <Button
@@ -1800,110 +1801,19 @@ export function DesktopProgView(props: DesktopProgViewProps) {
                                 result.push(
                                   <React.Fragment key={`ss-${exercise.super_set_group}`}>
                                     <TableRow>
-                                      <TableCell colSpan={10} className="p-0 h-2 bg-muted/30" />
-                                    </TableRow>
-                                    <TableRow className={`border-l-4 ${ssColor.border} ${ssColor.header}`}>
-                                      <TableCell colSpan={7} className="font-semibold">
-                                        <Badge variant="outline" className={`mr-2 font-bold text-xs ${ssColor.badge}`}>SS {ssNumber} · {groupExercises.length} exercices</Badge>
-                                        {parseAmrap(exercise.series) !== null && (
-                                          <Badge variant="outline" className="text-primary border-primary/40 gap-1">
-                                            <Timer className="h-3 w-3" />
-                                            AMRAP · {formatAmrapDuration(parseAmrap(exercise.series)!)}
-                                          </Badge>
-                                        )}
-                                      </TableCell>
-                                      <TableCell>
-                                        {(() => {
-                                          const amrapSec = parseAmrap(exercise.series);
-                                          const isAmrap = amrapSec !== null;
-                                          const amrapMin = isAmrap ? Math.floor(amrapSec / 60) : 0;
-
-                                          const setAmrapMode = (on: boolean) => {
-                                            const val = on ? "amrap:1800" : "4";
-                                            groupExercises.forEach(gex => {
-                                              onExerciseChange(selectedSession.id, gex.id, "series", val);
-                                            });
-                                          };
-
-                                          return (
-                                            <div className="flex items-start gap-2">
-                                              <div>
-                                                <label className="text-xs text-muted-foreground mb-1 block">
-                                                  {isAmrap ? "Durée AMRAP" : "Séries communes"}
-                                                </label>
-                                                {isAmrap ? (
-                                                  <div className="flex items-center gap-1">
-                                                    <Input
-                                                      type="number"
-                                                      min={1}
-                                                      max={180}
-                                                      value={amrapMin}
-                                                      onChange={(e) => {
-                                                        const mins = Math.max(1, parseInt(e.target.value) || 1);
-                                                        const val = `amrap:${mins * 60}`;
-                                                        groupExercises.forEach(gex => {
-                                                          onExerciseChange(selectedSession.id, gex.id, "series", val);
-                                                        });
-                                                      }}
-                                                      disabled={isValidated}
-                                                      className="h-7 w-16 text-center text-xs font-semibold"
-                                                    />
-                                                    <span className="text-xs text-muted-foreground">min</span>
-                                                  </div>
-                                                ) : (
-                                                  <SeriesStepper sessionId={selectedSession.id} exercise={exercise} compact isValidated={isValidated} onExerciseChange={onExerciseChange} onAddExercise={onAddExercise} />
-                                                )}
-                                              </div>
-                                              {!isValidated && (
-                                                <button
-                                                  type="button"
-                                                  title={isAmrap ? "Repasser en séries" : "Mode AMRAP (durée)"}
-                                                  onClick={() => setAmrapMode(!isAmrap)}
-                                                  className={`mt-5 h-7 w-7 rounded-md border flex items-center justify-center transition-colors ${
-                                                    isAmrap
-                                                      ? "border-primary bg-primary/10 text-primary"
-                                                      : "border-border text-muted-foreground hover:text-primary hover:border-primary/50"
-                                                  }`}
-                                                >
-                                                  <Timer className="h-3.5 w-3.5" />
-                                                </button>
-                                              )}
-                                            </div>
-                                          );
-                                        })()}
-                                      </TableCell>
-                                      <TableCell colSpan={2}>
-                                        {/* Retour AMRAP du sportif */}
-                                        {parseAmrap(exercise.series) !== null && (() => {
-                                          const fb = getExerciseFeedback(selectedSession.id, exercise.exercice, exercise.id);
-                                          const tours = fb?.serie_rpe_details?.length ?? 0;
-                                          if (!fb || (!tours && !fb.sportif_rpe && !fb.sportif_comment)) return null;
-                                          return (
-                                            <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-                                              {tours > 0 && (
-                                                <span className="inline-flex items-center gap-1 rounded-full bg-primary/15 text-primary px-2 py-0.5 font-bold">
-                                                  <Timer className="h-3 w-3" />
-                                                  {tours} tour{tours > 1 ? "s" : ""}
-                                                </span>
-                                              )}
-                                              {fb.sportif_rpe && (
-                                                <span className="inline-flex items-center gap-0.5 rounded-full bg-orange-500/15 text-orange-600 px-2 py-0.5 font-bold">
-                                                  RPE {fb.sportif_rpe}
-                                                </span>
-                                              )}
-                                              {fb.sportif_comment && (
-                                                <span className="text-muted-foreground italic truncate max-w-[180px]">
-                                                  "{fb.sportif_comment}"
-                                                </span>
-                                              )}
-                                            </div>
-                                          );
-                                        })()}
-                                      </TableCell>
+                                      <TableCell colSpan={12} className="p-0 h-2 bg-muted/30" />
                                     </TableRow>
 
                                     {groupExercises.map((ex, exIndex) => {
                                       const nextEx = groupExercises[exIndex + 1];
+                                      const amrapSec = exIndex === 0 ? parseAmrap(exercise.series) : null;
+                                      const isAmrap = amrapSec !== null;
+                                      const amrapMin = isAmrap ? Math.floor(amrapSec! / 60) : 0;
+                                      const setAmrapMode = (on: boolean) => {
+                                        const val = on ? "amrap:1800" : "4";
+                                        groupExercises.forEach(gex => { onExerciseChange(selectedSession.id, gex.id, "series", val); });
+                                      };
+
                                       return (
                                         <React.Fragment key={ex.id}>
                                           <TableRow
@@ -1913,9 +1823,39 @@ export function DesktopProgView(props: DesktopProgViewProps) {
                                             onDragOver={onExerciseDragOver}
                                             onDrop={(e) => onExerciseDrop(e, selectedSession.id, ex.id)}
                                           >
+                                            {/* ── Marge SS ── */}
+                                            {exIndex === 0 ? (
+                                              <TableCell className={`w-[72px] align-top p-1.5 border-r border-dashed border-border/20 ${ssColor.header}`}>
+                                                <div className="flex flex-col items-center gap-1 text-center">
+                                                  <span className={`text-[11px] font-black leading-none px-1.5 py-0.5 rounded whitespace-nowrap ${ssColor.badge}`}>
+                                                    SS {ssNumber}
+                                                  </span>
+                                                  {isAmrap && (
+                                                    <span className="inline-flex items-center gap-0.5 text-[9px] text-primary font-medium">
+                                                      <Timer className="h-2.5 w-2.5" />
+                                                      AMRAP
+                                                    </span>
+                                                  )}
+                                                  {/* Retour AMRAP sportif */}
+                                                  {isAmrap && (() => {
+                                                    const fb = getExerciseFeedback(selectedSession.id, ex.exercice, ex.id);
+                                                    const tours = fb?.serie_rpe_details?.length ?? 0;
+                                                    if (!fb || (!tours && !fb.sportif_rpe)) return null;
+                                                    return (
+                                                      <div className="flex flex-col items-center gap-0.5 mt-0.5">
+                                                        {tours > 0 && <span className="text-[9px] text-primary font-bold">{tours}t</span>}
+                                                        {fb.sportif_rpe && <span className="text-[9px] text-orange-600 font-bold">RPE {fb.sportif_rpe}</span>}
+                                                      </div>
+                                                    );
+                                                  })()}
+                                                </div>
+                                              </TableCell>
+                                            ) : (
+                                              <TableCell className={`w-[72px] border-r border-dashed border-border/20 ${ssColor.header}`} />
+                                            )}
+
                                             <TableCell>
                                               <div className="flex items-center gap-2">
-                                                <span className="text-[10px] text-muted-foreground/35 font-mono w-4 shrink-0 select-none text-center">{i + exIndex + 1}</span>
                                                 {!isValidated && <GripVertical className="h-4 w-4 text-muted-foreground cursor-grab" />}
                                                 <div className="flex-1" data-session={selectedSession.id} data-exercise={ex.id} data-field="exercice">
                                                   <ExerciseCombobox
@@ -1966,16 +1906,39 @@ export function DesktopProgView(props: DesktopProgViewProps) {
                                             <TableCell>
                                               <Input className="h-7" value={ex.commentaire} onChange={(e) => onExerciseChange(selectedSession.id, ex.id, "commentaire", e.target.value)} onKeyDown={(e) => onKeyDown(e, selectedSession.id, ex.id, "commentaire")} placeholder="Notes..." disabled={isValidated} data-session={selectedSession.id} data-exercise={ex.id} data-field="commentaire" />
                                             </TableCell>
-                                            <TableCell className="text-center text-muted-foreground text-xs">(en-tête)</TableCell>
+                                            {/* Séries : stepper commun sur premier exo uniquement */}
+                                            <TableCell>
+                                              {exIndex === 0 ? (
+                                                <div className="flex items-start gap-1">
+                                                  <div>
+                                                    <label className="text-[9px] text-muted-foreground mb-0.5 block">{isAmrap ? "AMRAP" : "Séries"}</label>
+                                                    {isAmrap ? (
+                                                      <div className="flex items-center gap-1">
+                                                        <Input type="number" min={1} max={180} value={amrapMin} onChange={(e) => { const mins = Math.max(1, parseInt(e.target.value) || 1); const val = `amrap:${mins * 60}`; groupExercises.forEach(gex => { onExerciseChange(selectedSession.id, gex.id, "series", val); }); }} disabled={isValidated} className="h-7 w-14 text-center text-xs font-semibold" />
+                                                        <span className="text-[10px] text-muted-foreground">min</span>
+                                                      </div>
+                                                    ) : (
+                                                      <SeriesStepper sessionId={selectedSession.id} exercise={exercise} compact isValidated={isValidated} onExerciseChange={onExerciseChange} onAddExercise={onAddExercise} />
+                                                    )}
+                                                  </div>
+                                                  {!isValidated && (
+                                                    <button type="button" title={isAmrap ? "Repasser en séries" : "Mode AMRAP (durée)"} onClick={() => setAmrapMode(!isAmrap)} className={`mt-4 h-6 w-6 rounded border flex items-center justify-center transition-colors ${isAmrap ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:text-primary hover:border-primary/50"}`}>
+                                                      <Timer className="h-3 w-3" />
+                                                    </button>
+                                                  )}
+                                                </div>
+                                              ) : null}
+                                            </TableCell>
                                             <TableCell className="text-center">
                                               <Checkbox checked={ex.request_video || false} onCheckedChange={(c) => onExerciseChange(selectedSession.id, ex.id, "request_video", c === true)} disabled={isValidated} title="Demander une vidéo" />
                                             </TableCell>
+                                            <TableCell />
                                             <TableCell>
                                               {!isValidated && <Button variant="ghost" size="sm" className="h-8 w-8 p-0 text-destructive hover:bg-destructive/10" onClick={() => onDeleteExercise(selectedSession.id, ex.id)}><X className="h-4 w-4" /></Button>}
                                             </TableCell>
                                           </TableRow>
 
-                                          {/* Series individuelles (superset) — fallback sur les séries du header si l'exo n'en a pas */}
+                                          {/* Series individuelles (superset) */}
                                           {(() => {
                                             const ownDetails = getSerieDetailsArray(ex.serie_details);
                                             const headerSeries = parseInt(exercise.series) || 0;
@@ -1983,8 +1946,9 @@ export function DesktopProgView(props: DesktopProgViewProps) {
                                             const serieList = ownDetails.length > 1 ? ownDetails : Array.from({ length: headerSeries }, () => ({ reps: ex.reps ?? "", charge: ex.charge ?? "", rpe: ex.rpe ?? "", tempo: ex.tempo ?? "", commentaire: "", recuperation: ex.recuperation ?? "" }));
                                             return serieCount > 1 ? (
                                             <>
-                                              <TableRow className="bg-primary/5 border-l-4 border-l-primary cursor-pointer hover:bg-primary/10" onClick={() => setCollapsedSeriesExercises((prev) => ({ ...prev, [ex.id]: !(prev[ex.id] ?? true) }))}>
-                                                <TableCell colSpan={10} className="py-1 pl-10">
+                                              <TableRow className={`bg-primary/5 border-l-4 ${ssColor.border} cursor-pointer hover:bg-primary/10`} onClick={() => setCollapsedSeriesExercises((prev) => ({ ...prev, [ex.id]: !(prev[ex.id] ?? true) }))}>
+                                                <TableCell className={`${ssColor.header} border-r border-dashed border-border/20`} />
+                                                <TableCell colSpan={11} className="py-1 pl-4">
                                                   <div className="flex items-center gap-2 text-xs text-muted-foreground">
                                                     <ChevronDown className={`h-3.5 w-3.5 transition-transform ${(collapsedSeriesExercises[ex.id] ?? true) ? "-rotate-90" : ""}`} />
                                                     <span>{(collapsedSeriesExercises[ex.id] ?? true) ? "Afficher" : "Masquer"} le détail des {serieCount} séries</span>
@@ -1994,7 +1958,8 @@ export function DesktopProgView(props: DesktopProgViewProps) {
                                               </TableRow>
                                               {!(collapsedSeriesExercises[ex.id] ?? true) && serieList.map((serie, si) => (
                                                 <TableRow key={`${ex.id}-ss-serie-${si}`} className="bg-muted/20">
-                                                  <TableCell className="pl-10 text-xs text-muted-foreground font-medium py-1">
+                                                  <TableCell className={`${ssColor.header} border-r border-dashed border-border/20`} />
+                                                  <TableCell className="pl-4 text-xs text-muted-foreground font-medium py-1">
                                                     Série {si + 1}
                                                     {(() => { const fb = getExerciseFeedback(selectedSession.id, ex.exercice, ex.id); const sd = fb?.serie_rpe_details?.[si]; if (!sd || fb.skipped) return null; const isFailure = sd?.modification_type === "failure"; const isTooEasy = sd?.modification_type === "too_easy"; const plannedCharge = serie.charge || ex.charge; const pc = (plannedCharge || "").trim(); const chargeIsUnknown = pc === "??" || /^(\d+(?:[.,]\d+)?)\s*-\s*(\d+(?:[.,]\d+)?)$/.test(pc); const plannedReps = serie.reps || ex.reps; const pr = (plannedReps || "").trim(); const repsIsRange = /^\d+\s*-\s*\d+$/.test(pr); const sameNum = (a: any, b: any) => { const x = parseFloat(String(a).replace(",", ".")); const y = parseFloat(String(b).replace(",", ".")); return !isNaN(x) && !isNaN(y) && x === y; }; const repsDiff = !sameNum(sd.actual_reps, plannedReps); const chargeDiff = !sameNum(sd.actual_charge, plannedCharge); return (<span className="ml-2 inline-flex flex-wrap gap-1">{sd.rpe != null && <span className="text-[10px] text-orange-500 font-medium">RPE {sd.rpe}</span>}{sd.actual_reps && (repsIsRange ? <span className="text-[10px] font-semibold text-orange-500"><span className="rounded bg-sky-500/20 text-sky-500 px-1 mr-1 font-bold uppercase text-[9px]">Reps</span>⚖️ {sd.actual_reps}</span> : (repsDiff && <span className={`text-[10px] font-semibold ${isFailure ? "text-red-500" : isTooEasy ? "text-blue-500" : "text-orange-500"}`}><span className="rounded bg-sky-500/20 text-sky-500 px-1 mr-1 font-bold uppercase text-[9px]">Reps</span>{isFailure ? "⬇" : isTooEasy ? "⬆" : "≠"} {sd.actual_reps} <span className="opacity-60 font-normal">(prévu {plannedReps})</span></span>))}{sd.actual_charge && (chargeIsUnknown ? <span className="text-[10px] font-semibold text-orange-500"><span className="rounded bg-amber-500/20 text-amber-500 px-1 mr-1 font-bold uppercase text-[9px]">Charge</span>⚖️ {sd.actual_charge} kg</span> : (chargeDiff && <span className={`text-[10px] font-semibold ${isFailure ? "text-red-500" : isTooEasy ? "text-blue-500" : "text-orange-500"}`}><span className="rounded bg-amber-500/20 text-amber-500 px-1 mr-1 font-bold uppercase text-[9px]">Charge</span>{isFailure ? "⬇" : isTooEasy ? "⬆" : "≠"} {sd.actual_charge} kg <span className="opacity-60 font-normal">(prévu {plannedCharge} kg)</span></span>))}</span>); })()}
                                                   </TableCell>
@@ -2026,7 +1991,7 @@ export function DesktopProgView(props: DesktopProgViewProps) {
                                       );
                                     })}
                                     <TableRow>
-                                      <TableCell colSpan={10} className="p-0 h-2 bg-muted/30" />
+                                      <TableCell colSpan={12} className="p-0 h-2 bg-muted/30" />
                                     </TableRow>
                                     {/* Connecteur Lier entre la fin du groupe et l'exercice suivant */}
                                     {renderConnector(j - 1)}
@@ -2047,9 +2012,11 @@ export function DesktopProgView(props: DesktopProgViewProps) {
                                       onDragOver={onExerciseDragOver}
                                       onDrop={(e) => onExerciseDrop(e, selectedSession.id, exercise.id)}
                                     >
+                                      <TableCell className="w-[72px] text-center align-middle border-r border-dashed border-border/20 p-1">
+                                        <span className="text-[11px] text-muted-foreground/50 font-mono select-none">{i + 1}</span>
+                                      </TableCell>
                                       <TableCell>
                                         <div className="flex items-center gap-2">
-                                          <span className="text-[10px] text-muted-foreground/35 font-mono w-4 shrink-0 select-none text-center">{i + 1}</span>
                                           {!isValidated && <GripVertical className="h-4 w-4 text-muted-foreground cursor-grab" />}
                                           <div className="flex-1" data-session={selectedSession.id} data-exercise={exercise.id} data-field="exercice">
                                             <ExerciseCombobox
@@ -2137,7 +2104,8 @@ export function DesktopProgView(props: DesktopProgViewProps) {
                                     {(parseAmrap(exercise.series) === null && (getSerieDetailsArray(exercise.serie_details).length > 1 || parseInt(exercise.series || "0") > 1)) && (
                                       <>
                                         <TableRow className="bg-muted/10 cursor-pointer hover:bg-muted/30" onClick={() => setCollapsedSeriesExercises((prev) => ({ ...prev, [exercise.id]: !(prev[exercise.id] ?? true) }))}>
-                                          <TableCell colSpan={10} className="py-1 pl-10">
+                                          <TableCell className="border-r border-dashed border-border/20" />
+                                          <TableCell colSpan={11} className="py-1 pl-4">
                                             <div className="flex items-center gap-2 text-xs text-muted-foreground">
                                               <ChevronDown className={`h-3.5 w-3.5 transition-transform ${(collapsedSeriesExercises[exercise.id] ?? true) ? "-rotate-90" : ""}`} />
                                               <span>{(collapsedSeriesExercises[exercise.id] ?? true) ? "Afficher" : "Masquer"} le détail des {getSerieDetailsArray(exercise.serie_details).length > 1 ? getSerieDetailsArray(exercise.serie_details).length : parseInt(exercise.series || "0")} séries</span>
@@ -2161,7 +2129,8 @@ export function DesktopProgView(props: DesktopProgViewProps) {
                                           };
                                           return (
                                             <TableRow key={`${exercise.id}-serie-${si}`} className="bg-muted/20">
-                                              <TableCell className="pl-10 text-xs text-muted-foreground font-medium py-1">
+                                              <TableCell className="border-r border-dashed border-border/20" />
+                                              <TableCell className="pl-4 text-xs text-muted-foreground font-medium py-1">
                                                 <span className="flex items-center flex-wrap gap-1">
                                                   Série {si + 1}
                                                   {(() => { const fb = getExerciseFeedback(selectedSession.id, exercise.exercice, exercise.id); const sd = fb?.serie_rpe_details?.[si]; if (!sd || fb.skipped) return null; const isFailure = sd?.modification_type === "failure"; const isTooEasy = sd?.modification_type === "too_easy"; const plannedCharge = serie.charge || exercise.charge; const pc = (plannedCharge || "").trim(); const chargeIsUnknown = pc === "??" || /^(\d+(?:[.,]\d+)?)\s*-\s*(\d+(?:[.,]\d+)?)$/.test(pc); const plannedReps = serie.reps || exercise.reps; const pr = (plannedReps || "").trim(); const repsIsRange = /^\d+\s*-\s*\d+$/.test(pr); const sameNum = (a: any, b: any) => { const x = parseFloat(String(a).replace(",", ".")); const y = parseFloat(String(b).replace(",", ".")); return !isNaN(x) && !isNaN(y) && x === y; }; const repsDiff = !sameNum(sd.actual_reps, plannedReps); const chargeDiff = !sameNum(sd.actual_charge, plannedCharge); return (<span className="inline-flex flex-wrap gap-1">{sd.rpe != null && <span className="text-[10px] text-orange-500 font-medium">RPE {sd.rpe}</span>}{sd.actual_reps && (repsIsRange ? <span className="text-[10px] font-semibold text-orange-500"><span className="rounded bg-sky-500/20 text-sky-500 px-1 mr-1 font-bold uppercase text-[9px]">Reps</span>⚖️ {sd.actual_reps}</span> : (repsDiff && <span className={`text-[10px] font-semibold ${isFailure ? "text-red-500" : isTooEasy ? "text-blue-500" : "text-orange-500"}`}><span className="rounded bg-sky-500/20 text-sky-500 px-1 mr-1 font-bold uppercase text-[9px]">Reps</span>{isFailure ? "⬇" : isTooEasy ? "⬆" : "≠"} {sd.actual_reps} <span className="opacity-60 font-normal">(prévu {plannedReps})</span></span>))}{sd.actual_charge && (chargeIsUnknown ? <span className="text-[10px] font-semibold text-orange-500"><span className="rounded bg-amber-500/20 text-amber-500 px-1 mr-1 font-bold uppercase text-[9px]">Charge</span>⚖️ {sd.actual_charge} kg</span> : (chargeDiff && <span className={`text-[10px] font-semibold ${isFailure ? "text-red-500" : isTooEasy ? "text-blue-500" : "text-orange-500"}`}><span className="rounded bg-amber-500/20 text-amber-500 px-1 mr-1 font-bold uppercase text-[9px]">Charge</span>{isFailure ? "⬇" : isTooEasy ? "⬆" : "≠"} {sd.actual_charge} kg <span className="opacity-60 font-normal">(prévu {plannedCharge} kg)</span></span>))}</span>); })()}
