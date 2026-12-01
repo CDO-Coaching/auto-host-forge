@@ -1058,8 +1058,28 @@ export function DesktopProgView(props: DesktopProgViewProps) {
           )}
         </div>
 
-        {/* RIGHT PANEL — exercise editor ──────────────────────────────────── */}
-        <div className="flex-1 min-w-0 rounded-lg border border-border/40 bg-card/20 overflow-hidden flex flex-col">
+      </div>
+
+      {/* ── SESSION EDITOR DIALOG ─────────────────────────────────────────── */}
+      <Dialog open={!!(expandedSessionId || selectedCustomSessionId)} onOpenChange={(o) => { if (!o) { setExpandedSessionId(null); setSelectedCustomSessionId(null); } }}>
+        <DialogContent className="max-w-[96vw] h-[92vh] p-0 gap-0 flex flex-col overflow-hidden">
+          {(() => {
+            const curIdx = expandedSessionId ? sessions.findIndex(s => s.id === expandedSessionId) : -1;
+            const prev = curIdx > 0 ? sessions[curIdx - 1] : null;
+            const next = curIdx < sessions.length - 1 ? sessions[curIdx + 1] : null;
+            const curName = expandedSessionId ? (sessions[curIdx]?.name || "Séance") : (selectedCustomSession?.name || "Séance perso");
+            return (
+              <div className="flex items-center gap-1.5 px-3 py-2 border-b border-border/40 bg-muted/20 flex-shrink-0">
+                <Button variant="ghost" size="sm" className="h-7 w-7 p-0" disabled={!prev || !expandedSessionId} onClick={() => prev && setExpandedSessionId(prev.id)} title={prev?.name ?? undefined}>
+                  <ChevronLeft className="h-4 w-4" />
+                </Button>
+                <span className="font-semibold text-sm flex-1 truncate">{curName}</span>
+                <Button variant="ghost" size="sm" className="h-7 w-7 p-0" disabled={!next || !expandedSessionId} onClick={() => next && setExpandedSessionId(next.id)} title={next?.name ?? undefined}>
+                  <ChevronRight className="h-4 w-4" />
+                </Button>
+              </div>
+            );
+          })()}
 
           {selectedCustomSession ? (
             /* Détail d'une séance perso */
@@ -2203,8 +2223,8 @@ export function DesktopProgView(props: DesktopProgViewProps) {
               </div>
             </div>
           )}
-        </div>
-      </div>
+        </DialogContent>
+      </Dialog>
 
       {/* ── SESSION OVERVIEW DIALOG ───────────────────────────────────────── */}
       {selectedSession && (
