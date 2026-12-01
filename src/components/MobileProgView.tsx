@@ -797,7 +797,7 @@ function SessionCard({
         {/* Lien Garmin déposé par l'athlète */}
         {session.garmin_link && (
           <a
-            href={session.garmin_link}
+            href={/^https?:\/\//i.test(session.garmin_link) ? session.garmin_link : `https://${session.garmin_link}`}
             target="_blank"
             rel="noopener noreferrer"
             onClick={(e) => e.stopPropagation()}

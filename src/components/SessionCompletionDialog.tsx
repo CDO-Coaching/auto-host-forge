@@ -143,7 +143,7 @@ export function SessionCompletionDialog({
         rpe: rpe.trim() ? Number(rpe) : 0,
         comment: comment.trim(),
         durationMinutes: Math.round(durationNumber),
-        garminLink: garminLink.trim(),
+        garminLink: (() => { const v = garminLink.trim(); return v && !/^https?:\/\//i.test(v) ? `https://${v}` : v; })(),
       });
     } catch (error) {
       console.error("Erreur validation:", error);

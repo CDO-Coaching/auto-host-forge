@@ -1314,7 +1314,7 @@ export function DesktopProgView(props: DesktopProgViewProps) {
               {/* Lien Garmin déposé par l'athlète à la validation */}
               {selectedSession.garmin_link && (
                 <a
-                  href={selectedSession.garmin_link}
+                  href={/^https?:\/\//i.test(selectedSession.garmin_link) ? selectedSession.garmin_link : `https://${selectedSession.garmin_link}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex items-center gap-2 px-4 py-2 border-b border-border/40 bg-primary/5 text-sm text-primary hover:bg-primary/10 transition-colors"
