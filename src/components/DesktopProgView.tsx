@@ -34,6 +34,7 @@ import {
   Unlink2,
   Timer,
   StickyNote,
+  Eye,
 } from "lucide-react";
 import { WeeksSinceButton } from "@/components/WeeksSinceButton";
 import { Button } from "@/components/ui/button";
@@ -488,6 +489,7 @@ export function DesktopProgView(props: DesktopProgViewProps) {
 
   const [selectedCustomSessionId, setSelectedCustomSessionId] = React.useState<string | null>(null);
   const [cardioMenuOpen, setCardioMenuOpen] = React.useState(false);
+  const [showOverview, setShowOverview] = React.useState(false);
 
   const selectedSession = sessions.find((s) => s.id === expandedSessionId) ?? null;
   const selectedCustomSession = customSessions.find((s) => s.id === selectedCustomSessionId) ?? null;
@@ -1235,6 +1237,12 @@ export function DesktopProgView(props: DesktopProgViewProps) {
                 </div>
 
                 <div className="flex items-center gap-1">
+                  {/* Vue d'ensemble */}
+                  {(sessionExercises[selectedSession.id]?.length ?? 0) > 0 && (
+                    <Button variant="ghost" size="sm" className="h-7 w-7 p-0 text-muted-foreground hover:text-foreground" title="Vue d'ensemble de la séance" onClick={() => setShowOverview(true)}>
+                      <Eye className="h-3.5 w-3.5" />
+                    </Button>
+                  )}
                   {/* Copier la séance (pour la coller chez un autre athlète) */}
                   {onCopySession && (
                     <Button
@@ -1718,9 +1726,9 @@ export function DesktopProgView(props: DesktopProgViewProps) {
                         <TableHeader>
                           <TableRow>
                             <TableHead className="w-[72px]" />
-                            <TableHead className="min-w-[150px]">Exercice</TableHead>
+                            <TableHead className="w-[190px]">Exercice</TableHead>
                             <TableHead className="w-[80px]">Récup</TableHead>
-                            <TableHead className="w-[56px]">Reps</TableHead>
+                            <TableHead className="w-[96px]">Reps</TableHead>
                             <TableHead className="w-[62px]">Charge</TableHead>
                             <TableHead className="w-[42px]">RPE</TableHead>
                             <TableHead className="w-[56px]">Tempo</TableHead>
@@ -1884,15 +1892,19 @@ export function DesktopProgView(props: DesktopProgViewProps) {
                                               </Select>
                                             </TableCell>
                                             <TableCell>
-                                              <div className="space-y-1">
-                                                <Input className="h-7" value={ex.reps} onChange={(e) => onExerciseChange(selectedSession.id, ex.id, "reps", e.target.value)} onBlur={(e) => { if (ex.is_duration) { const parsed = parseDurationInput(e.target.value); if (parsed !== e.target.value) onExerciseChange(selectedSession.id, ex.id, "reps", parsed); } }} onKeyDown={(e) => onKeyDown(e, selectedSession.id, ex.id, "reps")} placeholder={ex.is_duration ? "sec ou 10min" : ex.is_distance ? "m" : (ex as any).is_calories ? "kcal" : "10"} disabled={isValidated} data-session={selectedSession.id} data-exercise={ex.id} data-field="reps" />
-                                                <div className="flex flex-wrap gap-x-2 gap-y-0">
-                                                  <label className="flex items-center gap-0.5 text-[10px] text-muted-foreground cursor-pointer select-none"><Checkbox id={`dur-ss-${ex.id}`} className="h-3 w-3" checked={ex.is_duration || false} onCheckedChange={(c) => onExerciseChange(selectedSession.id, ex.id, "is_duration", c as boolean)} disabled={isValidated} data-session={selectedSession.id} data-exercise={ex.id} data-field="is_duration" onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); onKeyDown(e, selectedSession.id, ex.id, "is_duration"); } }} /> dur</label>
-                                                  <label className="flex items-center gap-0.5 text-[10px] text-muted-foreground cursor-pointer select-none"><Checkbox id={`dist-ss-${ex.id}`} className="h-3 w-3" checked={ex.is_distance || false} onCheckedChange={(c) => onExerciseChange(selectedSession.id, ex.id, "is_distance", c as boolean)} disabled={isValidated} data-session={selectedSession.id} data-exercise={ex.id} data-field="is_distance" onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); onKeyDown(e, selectedSession.id, ex.id, "is_distance"); } }} /> dist</label>
-                                                  <label className="flex items-center gap-0.5 text-[10px] text-muted-foreground cursor-pointer select-none"><Checkbox id={`kcal-ss-${ex.id}`} className="h-3 w-3" checked={(ex as any).is_calories || false} onCheckedChange={(c) => onExerciseChange(selectedSession.id, ex.id, "is_calories", c as boolean)} disabled={isValidated} /> kcal</label>
-                                                  <label className="flex items-center gap-0.5 text-[10px] text-muted-foreground cursor-pointer select-none"><Checkbox id={`side-ss-${ex.id}`} className="h-3 w-3" checked={ex.per_side || false} onCheckedChange={(c) => onExerciseChange(selectedSession.id, ex.id, "per_side", c as boolean)} disabled={isValidated} data-session={selectedSession.id} data-exercise={ex.id} data-field="per_side" onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); onKeyDown(e, selectedSession.id, ex.id, "per_side"); } }} /> côté</label>
-                                                </div>
+                                              <div className="flex items-center gap-1">
+                                                <Input className="h-7 min-w-0 flex-1" value={ex.reps} onChange={(e) => onExerciseChange(selectedSession.id, ex.id, "reps", e.target.value)} onBlur={(e) => { if (ex.is_duration) { const parsed = parseDurationInput(e.target.value); if (parsed !== e.target.value) onExerciseChange(selectedSession.id, ex.id, "reps", parsed); } }} onKeyDown={(e) => onKeyDown(e, selectedSession.id, ex.id, "reps")} placeholder={ex.is_duration ? "s" : ex.is_distance ? "m" : (ex as any).is_calories ? "kcal" : "10"} disabled={isValidated} data-session={selectedSession.id} data-exercise={ex.id} data-field="reps" />
+                                                <Select value={ex.is_duration ? "dur" : ex.is_distance ? "dist" : (ex as any).is_calories ? "kcal" : "reps"} onValueChange={(v) => { onExerciseChange(selectedSession.id, ex.id, "is_duration", v === "dur"); onExerciseChange(selectedSession.id, ex.id, "is_distance", v === "dist"); onExerciseChange(selectedSession.id, ex.id, "is_calories", v === "kcal"); }} disabled={isValidated}>
+                                                  <SelectTrigger className="h-7 w-[52px] text-[10px] px-1.5 shrink-0"><SelectValue /></SelectTrigger>
+                                                  <SelectContent>
+                                                    <SelectItem value="reps" className="text-xs">reps</SelectItem>
+                                                    <SelectItem value="dur" className="text-xs">dur</SelectItem>
+                                                    <SelectItem value="dist" className="text-xs">dist</SelectItem>
+                                                    <SelectItem value="kcal" className="text-xs">kcal</SelectItem>
+                                                  </SelectContent>
+                                                </Select>
                                               </div>
+                                              <button type="button" onClick={() => onExerciseChange(selectedSession.id, ex.id, "per_side", !ex.per_side)} disabled={isValidated} className={`mt-0.5 text-[9px] px-1 py-0 rounded leading-4 transition-colors ${ex.per_side ? "bg-primary/15 text-primary font-semibold" : "text-muted-foreground/30 hover:text-muted-foreground/60"}`}>/ côté</button>
                                             </TableCell>
                                             <TableCell>
                                               <Input className="h-7" value={ex.charge} onChange={(e) => onExerciseChange(selectedSession.id, ex.id, "charge", e.target.value)} onKeyDown={(e) => onKeyDown(e, selectedSession.id, ex.id, "charge")} placeholder={chargeSuggestions[selectedSession.id]?.[ex.id] ? `${chargeSuggestions[selectedSession.id][ex.id]}kg` : "80kg"} disabled={isValidated} data-session={selectedSession.id} data-exercise={ex.id} data-field="charge" />
@@ -2045,15 +2057,19 @@ export function DesktopProgView(props: DesktopProgViewProps) {
                                         </Select>
                                       </TableCell>
                                       <TableCell>
-                                        <div className="space-y-1">
-                                          <Input className="h-7" value={exercise.reps} onChange={(e) => onExerciseChange(selectedSession.id, exercise.id, "reps", e.target.value)} onBlur={(e) => { if (exercise.is_duration) { const parsed = parseDurationInput(e.target.value); if (parsed !== e.target.value) onExerciseChange(selectedSession.id, exercise.id, "reps", parsed); } }} onKeyDown={(e) => onKeyDown(e, selectedSession.id, exercise.id, "reps")} placeholder={exercise.is_duration ? "sec ou 10min" : exercise.is_distance ? "m" : (exercise as any).is_calories ? "kcal" : "10"} disabled={isValidated} data-session={selectedSession.id} data-exercise={exercise.id} data-field="reps" />
-                                          <div className="flex flex-wrap gap-x-2 gap-y-0">
-                                            <label className="flex items-center gap-0.5 text-[10px] text-muted-foreground cursor-pointer select-none"><Checkbox id={`dur-${selectedSession.id}-${exercise.id}`} className="h-3 w-3" checked={exercise.is_duration || false} onCheckedChange={(c) => onExerciseChange(selectedSession.id, exercise.id, "is_duration", c as boolean)} disabled={isValidated} data-session={selectedSession.id} data-exercise={exercise.id} data-field="is_duration" onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); onKeyDown(e, selectedSession.id, exercise.id, "is_duration"); } }} /> dur</label>
-                                            <label className="flex items-center gap-0.5 text-[10px] text-muted-foreground cursor-pointer select-none"><Checkbox id={`dist-${selectedSession.id}-${exercise.id}`} className="h-3 w-3" checked={exercise.is_distance || false} onCheckedChange={(c) => onExerciseChange(selectedSession.id, exercise.id, "is_distance", c as boolean)} disabled={isValidated} data-session={selectedSession.id} data-exercise={exercise.id} data-field="is_distance" onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); onKeyDown(e, selectedSession.id, exercise.id, "is_distance"); } }} /> dist</label>
-                                            <label className="flex items-center gap-0.5 text-[10px] text-muted-foreground cursor-pointer select-none"><Checkbox id={`kcal-${selectedSession.id}-${exercise.id}`} className="h-3 w-3" checked={(exercise as any).is_calories || false} onCheckedChange={(c) => onExerciseChange(selectedSession.id, exercise.id, "is_calories", c as boolean)} disabled={isValidated} /> kcal</label>
-                                            <label className="flex items-center gap-0.5 text-[10px] text-muted-foreground cursor-pointer select-none"><Checkbox id={`side-${selectedSession.id}-${exercise.id}`} className="h-3 w-3" checked={exercise.per_side || false} onCheckedChange={(c) => onExerciseChange(selectedSession.id, exercise.id, "per_side", c as boolean)} disabled={isValidated} data-session={selectedSession.id} data-exercise={exercise.id} data-field="per_side" onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); onKeyDown(e, selectedSession.id, exercise.id, "per_side"); } }} /> côté</label>
-                                          </div>
+                                        <div className="flex items-center gap-1">
+                                          <Input className="h-7 min-w-0 flex-1" value={exercise.reps} onChange={(e) => onExerciseChange(selectedSession.id, exercise.id, "reps", e.target.value)} onBlur={(e) => { if (exercise.is_duration) { const parsed = parseDurationInput(e.target.value); if (parsed !== e.target.value) onExerciseChange(selectedSession.id, exercise.id, "reps", parsed); } }} onKeyDown={(e) => onKeyDown(e, selectedSession.id, exercise.id, "reps")} placeholder={exercise.is_duration ? "s" : exercise.is_distance ? "m" : (exercise as any).is_calories ? "kcal" : "10"} disabled={isValidated} data-session={selectedSession.id} data-exercise={exercise.id} data-field="reps" />
+                                          <Select value={exercise.is_duration ? "dur" : exercise.is_distance ? "dist" : (exercise as any).is_calories ? "kcal" : "reps"} onValueChange={(v) => { onExerciseChange(selectedSession.id, exercise.id, "is_duration", v === "dur"); onExerciseChange(selectedSession.id, exercise.id, "is_distance", v === "dist"); onExerciseChange(selectedSession.id, exercise.id, "is_calories", v === "kcal"); }} disabled={isValidated}>
+                                            <SelectTrigger className="h-7 w-[52px] text-[10px] px-1.5 shrink-0"><SelectValue /></SelectTrigger>
+                                            <SelectContent>
+                                              <SelectItem value="reps" className="text-xs">reps</SelectItem>
+                                              <SelectItem value="dur" className="text-xs">dur</SelectItem>
+                                              <SelectItem value="dist" className="text-xs">dist</SelectItem>
+                                              <SelectItem value="kcal" className="text-xs">kcal</SelectItem>
+                                            </SelectContent>
+                                          </Select>
                                         </div>
+                                        <button type="button" onClick={() => onExerciseChange(selectedSession.id, exercise.id, "per_side", !exercise.per_side)} disabled={isValidated} className={`mt-0.5 text-[9px] px-1 py-0 rounded leading-4 transition-colors ${exercise.per_side ? "bg-primary/15 text-primary font-semibold" : "text-muted-foreground/30 hover:text-muted-foreground/60"}`}>/ côté</button>
                                       </TableCell>
                                       <TableCell>
                                         <div className="relative">
@@ -2189,6 +2205,132 @@ export function DesktopProgView(props: DesktopProgViewProps) {
           )}
         </div>
       </div>
+
+      {/* ── SESSION OVERVIEW DIALOG ───────────────────────────────────────── */}
+      {selectedSession && (
+        <Dialog open={showOverview} onOpenChange={setShowOverview}>
+          <DialogContent className="max-w-5xl max-h-[90vh] overflow-y-auto p-0">
+            <DialogHeader className="px-5 pt-4 pb-3 border-b border-border/40">
+              <DialogTitle className="text-base font-semibold flex items-center gap-2">
+                <Eye className="h-4 w-4 text-muted-foreground" />
+                {selectedSession.name || "Séance"}
+              </DialogTitle>
+              <DialogDescription className="text-xs text-muted-foreground">
+                Vue d'ensemble — lecture seule
+              </DialogDescription>
+            </DialogHeader>
+            {(() => {
+              const exs = sessionExercises[selectedSession.id] ?? [];
+              const OV_PALETTE = [
+                { border: "border-l-blue-400", bg: "bg-blue-500/5", mbg: "bg-blue-500/10", badge: "bg-blue-500/20 text-blue-600 border-blue-400/40" },
+                { border: "border-l-violet-400", bg: "bg-violet-500/5", mbg: "bg-violet-500/10", badge: "bg-violet-500/20 text-violet-600 border-violet-400/40" },
+                { border: "border-l-emerald-400", bg: "bg-emerald-500/5", mbg: "bg-emerald-500/10", badge: "bg-emerald-500/20 text-emerald-600 border-emerald-400/40" },
+                { border: "border-l-rose-400", bg: "bg-rose-500/5", mbg: "bg-rose-500/10", badge: "bg-rose-500/20 text-rose-600 border-rose-400/40" },
+                { border: "border-l-orange-400", bg: "bg-orange-500/5", mbg: "bg-orange-500/10", badge: "bg-orange-500/20 text-orange-600 border-orange-400/40" },
+              ];
+              const groupOrder: string[] = [];
+              exs.forEach(e => { if (e.super_set_group && !groupOrder.includes(e.super_set_group)) groupOrder.push(e.super_set_group); });
+              const getOvColor = (g: string) => OV_PALETTE[groupOrder.indexOf(g) % OV_PALETTE.length];
+              const repsLabel = (e: typeof exs[0]) => {
+                const unit = e.is_duration ? "s" : e.is_distance ? "m" : (e as any).is_calories ? "kcal" : "×";
+                const side = e.per_side ? " /côté" : "";
+                return e.reps ? `${e.reps}${unit}${side}` : "—";
+              };
+              const seriesLabel = (e: typeof exs[0]) => {
+                const s = String(e.series ?? "");
+                if (s.startsWith("amrap:")) {
+                  const sec = parseInt(s.split(":")[1]);
+                  return `AMRAP ${Math.floor(sec/60)}min`;
+                }
+                return s ? `${s} séries` : "—";
+              };
+              // Group consecutive exercises by super_set_group
+              const rows: Array<{ type: "normal"; ex: typeof exs[0] } | { type: "ss"; group: string; exs: typeof exs }> = [];
+              let i = 0;
+              while (i < exs.length) {
+                const ex = exs[i];
+                if (ex.super_set_group) {
+                  const group = ex.super_set_group;
+                  const groupExs = exs.filter(e => e.super_set_group === group);
+                  rows.push({ type: "ss", group, exs: groupExs });
+                  i += groupExs.length;
+                } else {
+                  rows.push({ type: "normal", ex });
+                  i++;
+                }
+              }
+              let normalIdx = 0;
+              return (
+                <div className="p-4">
+                  <table className="w-full text-xs border-collapse">
+                    <thead>
+                      <tr className="border-b border-border/40">
+                        <th className="w-10 text-left pb-1.5 text-[10px] font-medium text-muted-foreground uppercase tracking-wide">#</th>
+                        <th className="text-left pb-1.5 text-[10px] font-medium text-muted-foreground uppercase tracking-wide">Exercice</th>
+                        <th className="w-16 text-left pb-1.5 text-[10px] font-medium text-muted-foreground uppercase tracking-wide">Récup</th>
+                        <th className="w-20 text-left pb-1.5 text-[10px] font-medium text-muted-foreground uppercase tracking-wide">Reps</th>
+                        <th className="w-20 text-left pb-1.5 text-[10px] font-medium text-muted-foreground uppercase tracking-wide">Charge</th>
+                        <th className="w-12 text-left pb-1.5 text-[10px] font-medium text-muted-foreground uppercase tracking-wide">RPE</th>
+                        <th className="w-14 text-left pb-1.5 text-[10px] font-medium text-muted-foreground uppercase tracking-wide">Tempo</th>
+                        <th className="w-20 text-right pb-1.5 text-[10px] font-medium text-muted-foreground uppercase tracking-wide">Séries</th>
+                        <th className="text-left pb-1.5 text-[10px] font-medium text-muted-foreground uppercase tracking-wide pl-3">Commentaire</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {rows.map((row, ri) => {
+                        if (row.type === "normal") {
+                          const e = row.ex;
+                          const idx = ++normalIdx;
+                          return (
+                            <tr key={e.id} className="border-b border-border/20 hover:bg-muted/20">
+                              <td className="py-2 pr-2 text-muted-foreground/50 font-mono text-[10px]">{idx}</td>
+                              <td className="py-2 font-medium">{e.exercice || <span className="text-muted-foreground/40 italic">—</span>}</td>
+                              <td className="py-2 text-muted-foreground">{e.recuperation || "—"}</td>
+                              <td className="py-2 font-medium text-foreground">{repsLabel(e)}</td>
+                              <td className="py-2">{e.charge || <span className="text-muted-foreground/40">—</span>}</td>
+                              <td className="py-2 text-muted-foreground">{e.rpe || "—"}</td>
+                              <td className="py-2 text-muted-foreground font-mono">{e.tempo || "—"}</td>
+                              <td className="py-2 text-right font-medium">{seriesLabel(e)}</td>
+                              <td className="py-2 pl-3 text-muted-foreground max-w-[160px] truncate">{e.commentaire || ""}</td>
+                            </tr>
+                          );
+                        }
+                        // SS group
+                        const { group, exs: gexs } = row;
+                        const c = getOvColor(group);
+                        const ssNum = groupOrder.indexOf(group) + 1;
+                        return (
+                          <React.Fragment key={`ss-ov-${group}`}>
+                            <tr><td colSpan={9} className="h-1.5 bg-muted/20 p-0 border-none" /></tr>
+                            {gexs.map((e, ei) => (
+                              <tr key={e.id} className={`border-b border-border/20 border-l-2 ${c.border} ${c.bg}`}>
+                                <td className={`py-2 pr-2 ${c.mbg} text-center`}>
+                                  {ei === 0 && (
+                                    <span className={`inline-block text-[9px] font-black px-1 py-0.5 rounded border ${c.badge}`}>SS{ssNum}</span>
+                                  )}
+                                </td>
+                                <td className="py-2 font-medium">{e.exercice || <span className="text-muted-foreground/40 italic">—</span>}</td>
+                                <td className="py-2 text-muted-foreground">{e.recuperation || "—"}</td>
+                                <td className="py-2 font-medium">{repsLabel(e)}</td>
+                                <td className={`py-2 ${!e.charge ? "text-amber-500 font-medium" : ""}`}>{e.charge || "??"}</td>
+                                <td className="py-2 text-muted-foreground">{e.rpe || "—"}</td>
+                                <td className="py-2 text-muted-foreground font-mono">{e.tempo || "—"}</td>
+                                <td className="py-2 text-right font-medium">{ei === 0 ? seriesLabel(e) : ""}</td>
+                                <td className="py-2 pl-3 text-muted-foreground max-w-[160px] truncate">{e.commentaire || ""}</td>
+                              </tr>
+                            ))}
+                            <tr><td colSpan={9} className="h-1.5 bg-muted/20 p-0 border-none" /></tr>
+                          </React.Fragment>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              );
+            })()}
+          </DialogContent>
+        </Dialog>
+      )}
     </div>
   );
 }
