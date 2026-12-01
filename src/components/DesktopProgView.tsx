@@ -168,13 +168,21 @@ function SeriesStepper({
         else if (e.key === "ArrowDown" || e.key === "ArrowLeft") { e.preventDefault(); decrement(); }
         else if (e.key === "Enter") {
           e.preventDefault();
-          // Si l'exercice n'est pas le dernier → passer au suivant ; sinon nouvelle ligne
           const fields = Array.from(document.querySelectorAll(`[data-session="${sessionId}"][data-field="exercice"]`));
           const curIdx = fields.findIndex((el) => el.getAttribute("data-exercise") === String(exercise.id));
-          const nextField = curIdx >= 0 ? fields[curIdx + 1] : undefined;
-          const nextBtn = nextField?.querySelector("button") as HTMLElement | null;
-          if (nextBtn) nextBtn.focus();
-          else onAddExercise(sessionId);
+          const nextExEl = curIdx >= 0 && curIdx < fields.length - 1 ? fields[curIdx + 1] : null;
+          const nextExId = nextExEl?.getAttribute("data-exercise");
+          if (nextExId) {
+            const repsEl = document.querySelector(`[data-session="${sessionId}"][data-exercise="${nextExId}"][data-field="reps"]`) as HTMLInputElement;
+            if (repsEl) { repsEl.focus(); repsEl.select(); }
+          } else {
+            onAddExercise(sessionId);
+            setTimeout(() => {
+              const allSeries = Array.from(document.querySelectorAll(`[data-session="${sessionId}"][data-field="series"]`));
+              const last = allSeries[allSeries.length - 1] as HTMLElement;
+              last?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+            }, 150);
+          }
         }
       }}
       onFocus={(e) => { e.currentTarget.style.outline = "2px solid hsl(var(--ring))"; e.currentTarget.style.outlineOffset = "2px"; }}
@@ -1062,7 +1070,7 @@ export function DesktopProgView(props: DesktopProgViewProps) {
 
       {/* ── SESSION EDITOR DIALOG ─────────────────────────────────────────── */}
       <Dialog open={!!(expandedSessionId || selectedCustomSessionId)} onOpenChange={(o) => { if (!o) { setExpandedSessionId(null); setSelectedCustomSessionId(null); } }}>
-        <DialogContent className="max-w-5xl max-h-[90vh] p-0 gap-0 flex flex-col overflow-hidden">
+        <DialogContent className="max-w-[57vw] max-h-[90vh] p-0 gap-0 flex flex-col overflow-hidden">
           {(() => {
             const curIdx = expandedSessionId ? sessions.findIndex(s => s.id === expandedSessionId) : -1;
             const prev = curIdx > 0 ? sessions[curIdx - 1] : null;
@@ -1083,7 +1091,7 @@ export function DesktopProgView(props: DesktopProgViewProps) {
 
           {selectedCustomSession ? (
             /* Détail d'une séance perso */
-            <div className="flex-1 p-5 space-y-4 overflow-y-auto">
+            <div className="flex-1 min-h-0 p-5 space-y-4 overflow-y-auto">
               <div className="flex items-center gap-2">
                 <div className="w-7 h-7 rounded bg-[#FC4C02] flex items-center justify-center shrink-0">
                   <svg viewBox="0 0 24 24" className="w-4 h-4 fill-white">
@@ -1233,7 +1241,7 @@ export function DesktopProgView(props: DesktopProgViewProps) {
               </div>
             </div>
           ) : (
-            <div className="flex flex-col h-full">
+            <div className="flex-1 min-h-0 flex flex-col">
               {/* Session header */}
               <div className="flex items-center justify-between gap-2 px-4 py-2.5 border-b border-border/40 bg-muted/20 flex-shrink-0">
                 <div className="flex items-center gap-2">
@@ -1369,7 +1377,7 @@ export function DesktopProgView(props: DesktopProgViewProps) {
               )}
 
               {/* Exercise content */}
-              <div className="flex-1 overflow-y-auto overflow-x-hidden p-4 space-y-4">
+              <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-4">
 
                 {/* ── CARDIO ─────────────────────────────────────────────── */}
                 {selectedSession.session_type === "cardio" && (
@@ -1716,11 +1724,11 @@ export function DesktopProgView(props: DesktopProgViewProps) {
                                       <TableCell colSpan={4} className="p-0">
                                         <div className="flex items-center gap-2 px-4 py-0.5">
                                           <div className="h-px flex-1 border-t border-dashed border-border/40" />
-                                          <Button variant="outline" size="sm"
-                                            className={`h-6 gap-1 rounded-full text-[11px] ${linked ? "border-primary/40 text-primary hover:bg-primary/10" : "text-muted-foreground"}`}
+                                          <Button variant="ghost" size="sm"
+                                            className={`h-5 w-5 p-0 rounded-full ${linked ? "text-primary hover:bg-primary/10" : "text-muted-foreground/40 hover:text-muted-foreground hover:bg-muted"}`}
                                             onClick={() => onToggleSuperSet(selectedSession.id, exercise.id)}
                                             title={linked ? "Séparer ces deux exercices" : "Enchaîner en circuit avec l'exercice suivant"}>
-                                            {linked ? <><Unlink2 className="h-3 w-3" /> Séparer</> : <><Link2 className="h-3 w-3" /> Lier en circuit</>}
+                                            {linked ? <Unlink2 className="h-3 w-3" /> : <Link2 className="h-3 w-3" />}
                                           </Button>
                                           <div className="h-px flex-1 border-t border-dashed border-border/40" />
                                         </div>
@@ -1742,17 +1750,17 @@ export function DesktopProgView(props: DesktopProgViewProps) {
                 {selectedSession.session_type === "renfo" && (
                   <>
                     <div className="overflow-x-auto">
-                      <Table className="text-xs [&_td]:py-1 [&_td]:px-2 [&_th]:py-1.5 [&_th]:px-2">
+                      <Table className="table-fixed text-xs [&_td]:py-1 [&_td]:px-2 [&_th]:py-1.5 [&_th]:px-2">
                         <TableHeader>
                           <TableRow>
-                            <TableHead className="w-[72px]" />
-                            <TableHead className="w-[190px]">Exercice</TableHead>
-                            <TableHead className="w-[80px]">Récup</TableHead>
-                            <TableHead className="w-[96px]">Reps</TableHead>
-                            <TableHead className="w-[62px]">Charge</TableHead>
-                            <TableHead className="w-[42px]">RPE</TableHead>
-                            <TableHead className="w-[56px]">Tempo</TableHead>
-                            <TableHead className="min-w-[90px]">Comm.</TableHead>
+                            <TableHead className="w-[44px]" />
+                            <TableHead className="w-[170px]">Exercice</TableHead>
+                            <TableHead className="w-[86px]">Récup</TableHead>
+                            <TableHead className="w-[130px]">Reps</TableHead>
+                            <TableHead className="w-[70px]">Charge</TableHead>
+                            <TableHead className="w-[48px]">RPE</TableHead>
+                            <TableHead className="w-[62px]">Tempo</TableHead>
+                            <TableHead className="w-[110px]">Comm.</TableHead>
                             <TableHead className="w-[76px]">Séries</TableHead>
                             <TableHead className="w-[36px] text-center"><Video className="h-4 w-4 mx-auto" /></TableHead>
                             <TableHead className="w-[28px]" />
@@ -1771,25 +1779,26 @@ export function DesktopProgView(props: DesktopProgViewProps) {
 
                             // Bouton connecteur entre deux exercices (lier / délier un super-set)
                             const renderConnector = (idx: number): React.ReactElement | null => {
-                              if (isValidated || idx < 0 || idx >= exercises.length - 1) return null;
+                              if (idx < 0 || idx >= exercises.length - 1) return null;
                               const cur = exercises[idx];
                               const nxt = exercises[idx + 1];
                               const linked = !!cur.super_set_group && cur.super_set_group === nxt.super_set_group;
                               const bothDifferentGroups = !!cur.super_set_group && !!nxt.super_set_group && cur.super_set_group !== nxt.super_set_group;
-                              if (bothDifferentGroups) return null; // relier deux groupes distincts n'est pas géré
+                              if (bothDifferentGroups || linked) return null;
+                              if (isValidated) return null;
                               return (
                                 <TableRow key={`conn-${cur.id}`} className="hover:bg-transparent border-0">
                                   <TableCell colSpan={12} className="p-0">
                                     <div className="flex items-center gap-2 px-4 py-0.5">
                                       <div className="h-px flex-1 border-t border-dashed border-border/40" />
                                       <Button
-                                        variant="outline"
+                                        variant="ghost"
                                         size="sm"
-                                        className={`h-6 gap-1 rounded-full text-[11px] ${linked ? "border-primary/40 text-primary hover:bg-primary/10" : "text-muted-foreground"}`}
+                                        className="h-4 w-4 p-0 rounded-full text-muted-foreground/40 hover:text-muted-foreground hover:bg-muted"
                                         onClick={() => onToggleSuperSet(selectedSession.id, cur.id)}
-                                        title={linked ? "Délier ces deux exercices" : "Lier en super-set avec l'exercice suivant"}
+                                        title="Lier en super-set avec l'exercice suivant"
                                       >
-                                        {linked ? <><Unlink2 className="h-3 w-3" /> Délier</> : <><Link2 className="h-3 w-3" /> Lier en super-set</>}
+                                        <Link2 className="h-3 w-3" />
                                       </Button>
                                       <div className="h-px flex-1 border-t border-dashed border-border/40" />
                                     </div>
@@ -1879,20 +1888,29 @@ export function DesktopProgView(props: DesktopProgViewProps) {
                                                 </div>
                                               </TableCell>
                                             ) : (
-                                              <TableCell className={`w-[72px] border-r border-dashed border-border/20 ${ssColor.header}`} />
+                                              <TableCell className={`w-[72px] border-r border-dashed border-border/20 ${ssColor.header} text-center`}>
+                                                {!isValidated && (
+                                                  <Button variant="ghost" size="sm"
+                                                    className="h-4 w-4 p-0 rounded-full text-primary/30 hover:text-primary hover:bg-primary/10"
+                                                    onClick={() => onToggleSuperSet(selectedSession.id, ex.id)}
+                                                    title="Délier ces deux exercices">
+                                                    <Unlink2 className="h-2.5 w-2.5" />
+                                                  </Button>
+                                                )}
+                                              </TableCell>
                                             )}
 
                                             <TableCell>
                                               <div className="flex items-center gap-2">
                                                 {!isValidated && <GripVertical className="h-4 w-4 text-muted-foreground cursor-grab" />}
-                                                <div className="flex-1" data-session={selectedSession.id} data-exercise={ex.id} data-field="exercice">
+                                                <div className="flex-1 min-w-0" data-session={selectedSession.id} data-exercise={ex.id} data-field="exercice">
                                                   <ExerciseCombobox
                                                     value={ex.exercice}
                                                     onChange={(v) => {
                                                       onExerciseChange(selectedSession.id, ex.id, "exercice", v);
                                                       setTimeout(() => {
-                                                        const el = document.querySelector(`[data-session="${selectedSession.id}"][data-exercise="${ex.id}"][data-field="recuperation"]`) as HTMLElement;
-                                                        el?.focus(); el?.click();
+                                                        const el = document.querySelector(`[data-session="${selectedSession.id}"][data-exercise="${ex.id}"][data-field="series"]`) as HTMLElement;
+                                                        el?.focus();
                                                       }, 100);
                                                     }}
                                                     exercises={libraryExercises}
@@ -1915,7 +1933,7 @@ export function DesktopProgView(props: DesktopProgViewProps) {
                                               <div className="flex items-center gap-1">
                                                 <Input className="h-7 min-w-0 flex-1" value={ex.reps} onChange={(e) => onExerciseChange(selectedSession.id, ex.id, "reps", e.target.value)} onBlur={(e) => { if (ex.is_duration) { const parsed = parseDurationInput(e.target.value); if (parsed !== e.target.value) onExerciseChange(selectedSession.id, ex.id, "reps", parsed); } }} onKeyDown={(e) => onKeyDown(e, selectedSession.id, ex.id, "reps")} placeholder={ex.is_duration ? "s" : ex.is_distance ? "m" : (ex as any).is_calories ? "kcal" : "10"} disabled={isValidated} data-session={selectedSession.id} data-exercise={ex.id} data-field="reps" />
                                                 <Select value={ex.is_duration ? "dur" : ex.is_distance ? "dist" : (ex as any).is_calories ? "kcal" : "reps"} onValueChange={(v) => { onExerciseChange(selectedSession.id, ex.id, "is_duration", v === "dur"); onExerciseChange(selectedSession.id, ex.id, "is_distance", v === "dist"); onExerciseChange(selectedSession.id, ex.id, "is_calories", v === "kcal"); }} disabled={isValidated}>
-                                                  <SelectTrigger className="h-7 w-[52px] text-[10px] px-1.5 shrink-0"><SelectValue /></SelectTrigger>
+                                                  <SelectTrigger className="h-7 w-[42px] text-[10px] px-1 shrink-0" data-session={selectedSession.id} data-exercise={ex.id} data-field="type_select" onKeyDown={(e) => { if (e.key === "Enter" && e.currentTarget.getAttribute("aria-expanded") === "false") { e.preventDefault(); const el = document.querySelector(`[data-session="${selectedSession.id}"][data-exercise="${ex.id}"][data-field="per_side"]`) as HTMLElement; el?.focus(); } }}><SelectValue /></SelectTrigger>
                                                   <SelectContent>
                                                     <SelectItem value="reps" className="text-xs">reps</SelectItem>
                                                     <SelectItem value="dur" className="text-xs">dur</SelectItem>
@@ -1923,8 +1941,8 @@ export function DesktopProgView(props: DesktopProgViewProps) {
                                                     <SelectItem value="kcal" className="text-xs">kcal</SelectItem>
                                                   </SelectContent>
                                                 </Select>
+                                                <button type="button" tabIndex={isValidated ? -1 : 0} data-session={selectedSession.id} data-exercise={ex.id} data-field="per_side" onClick={() => onExerciseChange(selectedSession.id, ex.id, "per_side", !ex.per_side)} disabled={isValidated} onKeyDown={(e) => { if (e.key === "ArrowUp") { e.preventDefault(); onExerciseChange(selectedSession.id, ex.id, "per_side", true); } else if (e.key === "ArrowDown") { e.preventDefault(); onExerciseChange(selectedSession.id, ex.id, "per_side", false); } else if (e.key === "Enter") { e.preventDefault(); const el = document.querySelector(`[data-session="${selectedSession.id}"][data-exercise="${ex.id}"][data-field="charge"]`) as HTMLInputElement; el?.focus(); el?.select(); } }} className={`text-[8px] h-7 px-0.5 rounded transition-colors shrink-0 ${ex.per_side ? "bg-primary/15 text-primary font-semibold" : "text-muted-foreground/25 hover:text-muted-foreground/50"}`}>/ côté</button>
                                               </div>
-                                              <button type="button" onClick={() => onExerciseChange(selectedSession.id, ex.id, "per_side", !ex.per_side)} disabled={isValidated} className={`mt-0.5 text-[9px] px-1 py-0 rounded leading-4 transition-colors ${ex.per_side ? "bg-primary/15 text-primary font-semibold" : "text-muted-foreground/30 hover:text-muted-foreground/60"}`}>/ côté</button>
                                             </TableCell>
                                             <TableCell>
                                               <Input className="h-7" value={ex.charge} onChange={(e) => onExerciseChange(selectedSession.id, ex.id, "charge", e.target.value)} onKeyDown={(e) => onKeyDown(e, selectedSession.id, ex.id, "charge")} placeholder={chargeSuggestions[selectedSession.id]?.[ex.id] ? `${chargeSuggestions[selectedSession.id][ex.id]}kg` : "80kg"} disabled={isValidated} data-session={selectedSession.id} data-exercise={ex.id} data-field="charge" />
@@ -2050,14 +2068,14 @@ export function DesktopProgView(props: DesktopProgViewProps) {
                                       <TableCell>
                                         <div className="flex items-center gap-2">
                                           {!isValidated && <GripVertical className="h-4 w-4 text-muted-foreground cursor-grab" />}
-                                          <div className="flex-1" data-session={selectedSession.id} data-exercise={exercise.id} data-field="exercice">
+                                          <div className="flex-1 min-w-0" data-session={selectedSession.id} data-exercise={exercise.id} data-field="exercice">
                                             <ExerciseCombobox
                                               value={exercise.exercice}
                                               onChange={(v) => {
                                                 onExerciseChange(selectedSession.id, exercise.id, "exercice", v);
                                                 setTimeout(() => {
-                                                  const el = document.querySelector(`[data-session="${selectedSession.id}"][data-exercise="${exercise.id}"][data-field="recuperation"]`) as HTMLElement;
-                                                  el?.focus(); el?.click();
+                                                  const el = document.querySelector(`[data-session="${selectedSession.id}"][data-exercise="${exercise.id}"][data-field="series"]`) as HTMLElement;
+                                                  el?.focus();
                                                 }, 100);
                                               }}
                                               exercises={libraryExercises}
@@ -2080,7 +2098,7 @@ export function DesktopProgView(props: DesktopProgViewProps) {
                                         <div className="flex items-center gap-1">
                                           <Input className="h-7 min-w-0 flex-1" value={exercise.reps} onChange={(e) => onExerciseChange(selectedSession.id, exercise.id, "reps", e.target.value)} onBlur={(e) => { if (exercise.is_duration) { const parsed = parseDurationInput(e.target.value); if (parsed !== e.target.value) onExerciseChange(selectedSession.id, exercise.id, "reps", parsed); } }} onKeyDown={(e) => onKeyDown(e, selectedSession.id, exercise.id, "reps")} placeholder={exercise.is_duration ? "s" : exercise.is_distance ? "m" : (exercise as any).is_calories ? "kcal" : "10"} disabled={isValidated} data-session={selectedSession.id} data-exercise={exercise.id} data-field="reps" />
                                           <Select value={exercise.is_duration ? "dur" : exercise.is_distance ? "dist" : (exercise as any).is_calories ? "kcal" : "reps"} onValueChange={(v) => { onExerciseChange(selectedSession.id, exercise.id, "is_duration", v === "dur"); onExerciseChange(selectedSession.id, exercise.id, "is_distance", v === "dist"); onExerciseChange(selectedSession.id, exercise.id, "is_calories", v === "kcal"); }} disabled={isValidated}>
-                                            <SelectTrigger className="h-7 w-[52px] text-[10px] px-1.5 shrink-0"><SelectValue /></SelectTrigger>
+                                            <SelectTrigger className="h-7 w-[42px] text-[10px] px-1 shrink-0" data-session={selectedSession.id} data-exercise={exercise.id} data-field="type_select" onKeyDown={(e) => { if (e.key === "Enter" && e.currentTarget.getAttribute("aria-expanded") === "false") { e.preventDefault(); const el = document.querySelector(`[data-session="${selectedSession.id}"][data-exercise="${exercise.id}"][data-field="per_side"]`) as HTMLElement; el?.focus(); } }}><SelectValue /></SelectTrigger>
                                             <SelectContent>
                                               <SelectItem value="reps" className="text-xs">reps</SelectItem>
                                               <SelectItem value="dur" className="text-xs">dur</SelectItem>
@@ -2088,16 +2106,11 @@ export function DesktopProgView(props: DesktopProgViewProps) {
                                               <SelectItem value="kcal" className="text-xs">kcal</SelectItem>
                                             </SelectContent>
                                           </Select>
+                                          <button type="button" tabIndex={isValidated ? -1 : 0} data-session={selectedSession.id} data-exercise={exercise.id} data-field="per_side" onClick={() => onExerciseChange(selectedSession.id, exercise.id, "per_side", !exercise.per_side)} disabled={isValidated} onKeyDown={(e) => { if (e.key === "ArrowUp") { e.preventDefault(); onExerciseChange(selectedSession.id, exercise.id, "per_side", true); } else if (e.key === "ArrowDown") { e.preventDefault(); onExerciseChange(selectedSession.id, exercise.id, "per_side", false); } else if (e.key === "Enter") { e.preventDefault(); const el = document.querySelector(`[data-session="${selectedSession.id}"][data-exercise="${exercise.id}"][data-field="charge"]`) as HTMLInputElement; el?.focus(); el?.select(); } }} className={`text-[8px] h-7 px-0.5 rounded transition-colors shrink-0 ${exercise.per_side ? "bg-primary/15 text-primary font-semibold" : "text-muted-foreground/25 hover:text-muted-foreground/50"}`}>/ côté</button>
                                         </div>
-                                        <button type="button" onClick={() => onExerciseChange(selectedSession.id, exercise.id, "per_side", !exercise.per_side)} disabled={isValidated} className={`mt-0.5 text-[9px] px-1 py-0 rounded leading-4 transition-colors ${exercise.per_side ? "bg-primary/15 text-primary font-semibold" : "text-muted-foreground/30 hover:text-muted-foreground/60"}`}>/ côté</button>
                                       </TableCell>
                                       <TableCell>
-                                        <div className="relative">
-                                          <Input className="h-7" value={exercise.charge} onChange={(e) => onExerciseChange(selectedSession.id, exercise.id, "charge", e.target.value)} onKeyDown={(e) => onKeyDown(e, selectedSession.id, exercise.id, "charge")} placeholder={!exercise.charge && chargeSuggestions[selectedSession.id]?.[exercise.id] ? `${chargeSuggestions[selectedSession.id][exercise.id]}kg` : "80kg"} disabled={isValidated} data-session={selectedSession.id} data-exercise={exercise.id} data-field="charge" />
-                                          {getPercentSuggestion(exercise.charge, exercise.exercice) && (
-                                            <span className="absolute -bottom-3.5 left-0 text-[9px] text-primary font-medium whitespace-nowrap">{getPercentSuggestion(exercise.charge, exercise.exercice)}</span>
-                                          )}
-                                        </div>
+                                        <Input className="h-7" value={exercise.charge} onChange={(e) => onExerciseChange(selectedSession.id, exercise.id, "charge", e.target.value)} onKeyDown={(e) => onKeyDown(e, selectedSession.id, exercise.id, "charge")} placeholder={!exercise.charge && chargeSuggestions[selectedSession.id]?.[exercise.id] ? `${chargeSuggestions[selectedSession.id][exercise.id]}kg` : "80kg"} title={getPercentSuggestion(exercise.charge, exercise.exercice) || undefined} disabled={isValidated} data-session={selectedSession.id} data-exercise={exercise.id} data-field="charge" />
                                       </TableCell>
                                       <TableCell>
                                         <Input className="h-7" value={exercise.rpe} onChange={(e) => onExerciseChange(selectedSession.id, exercise.id, "rpe", e.target.value)} onKeyDown={(e) => onKeyDown(e, selectedSession.id, exercise.id, "rpe")} placeholder="8" disabled={isValidated} data-session={selectedSession.id} data-exercise={exercise.id} data-field="rpe" />

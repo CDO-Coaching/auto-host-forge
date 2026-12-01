@@ -454,21 +454,21 @@ export default function ClientDetail() {
 
   const recuperationOptions = [
     { value: "0s", label: "Aucune" },
-    { value: "30s", label: "30 secondes" },
-    { value: "35s", label: "35 secondes" },
-    { value: "40s", label: "40 secondes" },
-    { value: "45s", label: "45 secondes" },
-    { value: "50s", label: "50 secondes" },
-    { value: "55s", label: "55 secondes" },
-    { value: "1min", label: "1 minute" },
-    { value: "1min30s", label: "1 min 30 sec" },
-    { value: "2min", label: "2 minutes" },
-    { value: "2min30s", label: "2 min 30 sec" },
-    { value: "3min", label: "3 minutes" },
-    { value: "3min30s", label: "3 min 30 sec" },
-    { value: "4min", label: "4 minutes" },
-    { value: "4min30s", label: "4 min 30 sec" },
-    { value: "5min", label: "5 minutes" },
+    { value: "30s", label: "30s" },
+    { value: "35s", label: "35s" },
+    { value: "40s", label: "40s" },
+    { value: "45s", label: "45s" },
+    { value: "50s", label: "50s" },
+    { value: "55s", label: "55s" },
+    { value: "1min", label: "1min" },
+    { value: "1min30s", label: "1min30" },
+    { value: "2min", label: "2min" },
+    { value: "2min30s", label: "2min30" },
+    { value: "3min", label: "3min" },
+    { value: "3min30s", label: "3min30" },
+    { value: "4min", label: "4min" },
+    { value: "4min30s", label: "4min30" },
+    { value: "5min", label: "5min" },
     { value: "emom", label: "EMOM" },
   ];
 
@@ -4266,7 +4266,7 @@ export default function ClientDetail() {
       }
 
       // "par côté" est désormais disponible pour tous les exercices
-      const fieldOrder: string[] = ["exercice", "recuperation", "reps", "is_duration", "is_distance", "per_side", "charge", "rpe", "tempo", "commentaire", "series"];
+      const fieldOrder: string[] = ["exercice", "recuperation", "reps", "type_select", "per_side", "charge", "rpe", "tempo", "commentaire", "series"];
 
       const currentIndex = fieldOrder.indexOf(field as string);
       const nextField = fieldOrder[currentIndex + 1];
@@ -4277,9 +4277,12 @@ export default function ClientDetail() {
         ) as HTMLElement;
         if (nextEl) {
           nextEl.focus();
-          // Pour les inputs, sélectionner le contenu
           if (nextEl.tagName === "INPUT") {
             (nextEl as HTMLInputElement).select();
+          }
+          // Ouvrir automatiquement le select type quand on y arrive par Enter
+          if (nextField === "type_select") {
+            setTimeout(() => nextEl.click(), 30);
           }
         }
       }
