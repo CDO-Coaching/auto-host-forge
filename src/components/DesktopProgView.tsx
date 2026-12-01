@@ -1062,7 +1062,7 @@ export function DesktopProgView(props: DesktopProgViewProps) {
 
       {/* ── SESSION EDITOR DIALOG ─────────────────────────────────────────── */}
       <Dialog open={!!(expandedSessionId || selectedCustomSessionId)} onOpenChange={(o) => { if (!o) { setExpandedSessionId(null); setSelectedCustomSessionId(null); } }}>
-        <DialogContent className="max-w-[96vw] h-[92vh] p-0 gap-0 flex flex-col overflow-hidden">
+        <DialogContent className="max-w-5xl max-h-[90vh] p-0 gap-0 flex flex-col overflow-hidden">
           {(() => {
             const curIdx = expandedSessionId ? sessions.findIndex(s => s.id === expandedSessionId) : -1;
             const prev = curIdx > 0 ? sessions[curIdx - 1] : null;
