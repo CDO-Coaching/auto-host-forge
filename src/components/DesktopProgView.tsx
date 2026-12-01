@@ -1769,6 +1769,20 @@ export function DesktopProgView(props: DesktopProgViewProps) {
                               );
                             };
 
+                            // Palette de couleurs pour différencier visuellement chaque super-set
+                            const SS_PALETTE = [
+                              { border: "border-l-blue-400",   header: "bg-blue-500/10",   row: "bg-blue-500/5",   badge: "bg-blue-500/20 text-blue-600 border-blue-400/40" },
+                              { border: "border-l-violet-400", header: "bg-violet-500/10", row: "bg-violet-500/5", badge: "bg-violet-500/20 text-violet-600 border-violet-400/40" },
+                              { border: "border-l-emerald-400",header: "bg-emerald-500/10",row: "bg-emerald-500/5",badge: "bg-emerald-500/20 text-emerald-600 border-emerald-400/40" },
+                              { border: "border-l-rose-400",   header: "bg-rose-500/10",   row: "bg-rose-500/5",   badge: "bg-rose-500/20 text-rose-600 border-rose-400/40" },
+                              { border: "border-l-orange-400", header: "bg-orange-500/10", row: "bg-orange-500/5", badge: "bg-orange-500/20 text-orange-600 border-orange-400/40" },
+                            ];
+                            const ssGroupOrder: string[] = [];
+                            exercises.forEach(ex => {
+                              if (ex.super_set_group && !ssGroupOrder.includes(ex.super_set_group)) ssGroupOrder.push(ex.super_set_group);
+                            });
+                            const getSsColor = (group: string) => SS_PALETTE[ssGroupOrder.indexOf(group) % SS_PALETTE.length];
+
                             while (i < exercises.length) {
                               const exercise = exercises[i];
 
@@ -1781,14 +1795,16 @@ export function DesktopProgView(props: DesktopProgViewProps) {
                                   j++;
                                 }
 
+                                const ssColor = getSsColor(exercise.super_set_group);
+                                const ssNumber = ssGroupOrder.indexOf(exercise.super_set_group) + 1;
                                 result.push(
                                   <React.Fragment key={`ss-${exercise.super_set_group}`}>
                                     <TableRow>
                                       <TableCell colSpan={10} className="p-0 h-2 bg-muted/30" />
                                     </TableRow>
-                                    <TableRow className="bg-primary/10 border-l-4 border-l-primary">
+                                    <TableRow className={`border-l-4 ${ssColor.border} ${ssColor.header}`}>
                                       <TableCell colSpan={7} className="font-semibold">
-                                        <Badge variant="default" className="mr-2">Super-set ({groupExercises.length} exercices)</Badge>
+                                        <Badge variant="outline" className={`mr-2 font-bold text-xs ${ssColor.badge}`}>SS {ssNumber} · {groupExercises.length} exercices</Badge>
                                         {parseAmrap(exercise.series) !== null && (
                                           <Badge variant="outline" className="text-primary border-primary/40 gap-1">
                                             <Timer className="h-3 w-3" />
@@ -1891,7 +1907,7 @@ export function DesktopProgView(props: DesktopProgViewProps) {
                                       return (
                                         <React.Fragment key={ex.id}>
                                           <TableRow
-                                            className="bg-primary/5 border-l-4 border-l-primary"
+                                            className={`border-l-4 ${ssColor.border} ${ssColor.row}`}
                                             draggable={!isValidated}
                                             onDragStart={() => onExerciseDragStart(selectedSession.id, ex.id)}
                                             onDragOver={onExerciseDragOver}
@@ -1928,26 +1944,26 @@ export function DesktopProgView(props: DesktopProgViewProps) {
                                               </Select>
                                             </TableCell>
                                             <TableCell>
-                                              <div className="space-y-2">
+                                              <div className="space-y-1.5">
                                                 <Input value={ex.reps} onChange={(e) => onExerciseChange(selectedSession.id, ex.id, "reps", e.target.value)} onBlur={(e) => { if (ex.is_duration) { const parsed = parseDurationInput(e.target.value); if (parsed !== e.target.value) onExerciseChange(selectedSession.id, ex.id, "reps", parsed); } }} onKeyDown={(e) => onKeyDown(e, selectedSession.id, ex.id, "reps")} placeholder={ex.is_duration ? "sec ou 10min" : ex.is_distance ? "m" : (ex as any).is_calories ? "kcal" : "10"} disabled={isValidated} data-session={selectedSession.id} data-exercise={ex.id} data-field="reps" />
-                                                <div className="flex items-center gap-1.5">
-                                                  <Checkbox id={`dur-ss-${ex.id}`} checked={ex.is_duration || false} onCheckedChange={(c) => onExerciseChange(selectedSession.id, ex.id, "is_duration", c as boolean)} disabled={isValidated} data-session={selectedSession.id} data-exercise={ex.id} data-field="is_duration" onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); onKeyDown(e, selectedSession.id, ex.id, "is_duration"); } }} />
-                                                  <label htmlFor={`dur-ss-${ex.id}`} className="text-xs cursor-pointer select-none">durée <kbd className="text-[9px] text-muted-foreground/60 font-mono">Space</kbd></label>
-                                                </div>
-                                                <div className="flex items-center gap-1.5">
-                                                  <Checkbox id={`dist-ss-${ex.id}`} checked={ex.is_distance || false} onCheckedChange={(c) => onExerciseChange(selectedSession.id, ex.id, "is_distance", c as boolean)} disabled={isValidated} data-session={selectedSession.id} data-exercise={ex.id} data-field="is_distance" onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); onKeyDown(e, selectedSession.id, ex.id, "is_distance"); } }} />
-                                                  <label htmlFor={`dist-ss-${ex.id}`} className="text-xs cursor-pointer select-none">distance (m)</label>
-                                                </div>
-                                                <div className="flex items-center gap-1.5">
-                                                  <Checkbox id={`kcal-ss-${ex.id}`} checked={(ex as any).is_calories || false} onCheckedChange={(c) => onExerciseChange(selectedSession.id, ex.id, "is_calories", c as boolean)} disabled={isValidated} />
-                                                  <label htmlFor={`kcal-ss-${ex.id}`} className="text-xs cursor-pointer select-none">kcal</label>
-                                                </div>
-                                                {true && (
-                                                  <div className="flex items-center gap-1.5">
-                                                    <Checkbox id={`side-ss-${ex.id}`} checked={ex.per_side || false} onCheckedChange={(c) => onExerciseChange(selectedSession.id, ex.id, "per_side", c as boolean)} disabled={isValidated} data-session={selectedSession.id} data-exercise={ex.id} data-field="per_side" onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); onKeyDown(e, selectedSession.id, ex.id, "per_side"); } }} />
-                                                    <label htmlFor={`side-ss-${ex.id}`} className="text-xs cursor-pointer select-none">par côté <kbd className="text-[9px] text-muted-foreground/60 font-mono">Space</kbd></label>
+                                                <div className="grid grid-cols-2 gap-x-2 gap-y-0.5">
+                                                  <div className="flex items-center gap-1">
+                                                    <Checkbox id={`dur-ss-${ex.id}`} checked={ex.is_duration || false} onCheckedChange={(c) => onExerciseChange(selectedSession.id, ex.id, "is_duration", c as boolean)} disabled={isValidated} data-session={selectedSession.id} data-exercise={ex.id} data-field="is_duration" onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); onKeyDown(e, selectedSession.id, ex.id, "is_duration"); } }} />
+                                                    <label htmlFor={`dur-ss-${ex.id}`} className="text-[11px] cursor-pointer select-none">durée</label>
                                                   </div>
-                                                )}
+                                                  <div className="flex items-center gap-1">
+                                                    <Checkbox id={`dist-ss-${ex.id}`} checked={ex.is_distance || false} onCheckedChange={(c) => onExerciseChange(selectedSession.id, ex.id, "is_distance", c as boolean)} disabled={isValidated} data-session={selectedSession.id} data-exercise={ex.id} data-field="is_distance" onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); onKeyDown(e, selectedSession.id, ex.id, "is_distance"); } }} />
+                                                    <label htmlFor={`dist-ss-${ex.id}`} className="text-[11px] cursor-pointer select-none">distance</label>
+                                                  </div>
+                                                  <div className="flex items-center gap-1">
+                                                    <Checkbox id={`kcal-ss-${ex.id}`} checked={(ex as any).is_calories || false} onCheckedChange={(c) => onExerciseChange(selectedSession.id, ex.id, "is_calories", c as boolean)} disabled={isValidated} />
+                                                    <label htmlFor={`kcal-ss-${ex.id}`} className="text-[11px] cursor-pointer select-none">kcal</label>
+                                                  </div>
+                                                  <div className="flex items-center gap-1">
+                                                    <Checkbox id={`side-ss-${ex.id}`} checked={ex.per_side || false} onCheckedChange={(c) => onExerciseChange(selectedSession.id, ex.id, "per_side", c as boolean)} disabled={isValidated} data-session={selectedSession.id} data-exercise={ex.id} data-field="per_side" onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); onKeyDown(e, selectedSession.id, ex.id, "per_side"); } }} />
+                                                    <label htmlFor={`side-ss-${ex.id}`} className="text-[11px] cursor-pointer select-none">par côté</label>
+                                                  </div>
+                                                </div>
                                               </div>
                                             </TableCell>
                                             <TableCell>
@@ -2074,26 +2090,26 @@ export function DesktopProgView(props: DesktopProgViewProps) {
                                         </Select>
                                       </TableCell>
                                       <TableCell>
-                                        <div className="space-y-2">
+                                        <div className="space-y-1.5">
                                           <Input value={exercise.reps} onChange={(e) => onExerciseChange(selectedSession.id, exercise.id, "reps", e.target.value)} onBlur={(e) => { if (exercise.is_duration) { const parsed = parseDurationInput(e.target.value); if (parsed !== e.target.value) onExerciseChange(selectedSession.id, exercise.id, "reps", parsed); } }} onKeyDown={(e) => onKeyDown(e, selectedSession.id, exercise.id, "reps")} placeholder={exercise.is_duration ? "sec ou 10min" : exercise.is_distance ? "m" : (exercise as any).is_calories ? "kcal" : "10"} disabled={isValidated} data-session={selectedSession.id} data-exercise={exercise.id} data-field="reps" />
-                                          <div className="flex items-center gap-1.5">
-                                            <Checkbox id={`dur-${selectedSession.id}-${exercise.id}`} checked={exercise.is_duration || false} onCheckedChange={(c) => onExerciseChange(selectedSession.id, exercise.id, "is_duration", c as boolean)} disabled={isValidated} data-session={selectedSession.id} data-exercise={exercise.id} data-field="is_duration" onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); onKeyDown(e, selectedSession.id, exercise.id, "is_duration"); } }} />
-                                            <label htmlFor={`dur-${selectedSession.id}-${exercise.id}`} className="text-xs cursor-pointer select-none">durée <kbd className="text-[9px] text-muted-foreground/60 font-mono">Space</kbd></label>
-                                          </div>
-                                          <div className="flex items-center gap-1.5">
-                                            <Checkbox id={`dist-${selectedSession.id}-${exercise.id}`} checked={exercise.is_distance || false} onCheckedChange={(c) => onExerciseChange(selectedSession.id, exercise.id, "is_distance", c as boolean)} disabled={isValidated} data-session={selectedSession.id} data-exercise={exercise.id} data-field="is_distance" onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); onKeyDown(e, selectedSession.id, exercise.id, "is_distance"); } }} />
-                                            <label htmlFor={`dist-${selectedSession.id}-${exercise.id}`} className="text-xs cursor-pointer select-none">distance (m)</label>
-                                          </div>
-                                          <div className="flex items-center gap-1.5">
-                                            <Checkbox id={`kcal-${selectedSession.id}-${exercise.id}`} checked={(exercise as any).is_calories || false} onCheckedChange={(c) => onExerciseChange(selectedSession.id, exercise.id, "is_calories", c as boolean)} disabled={isValidated} />
-                                            <label htmlFor={`kcal-${selectedSession.id}-${exercise.id}`} className="text-xs cursor-pointer select-none">kcal</label>
-                                          </div>
-                                          {true && (
-                                            <div className="flex items-center gap-1.5">
-                                              <Checkbox id={`side-${selectedSession.id}-${exercise.id}`} checked={exercise.per_side || false} onCheckedChange={(c) => onExerciseChange(selectedSession.id, exercise.id, "per_side", c as boolean)} disabled={isValidated} data-session={selectedSession.id} data-exercise={exercise.id} data-field="per_side" onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); onKeyDown(e, selectedSession.id, exercise.id, "per_side"); } }} />
-                                              <label htmlFor={`side-${selectedSession.id}-${exercise.id}`} className="text-xs cursor-pointer select-none">par côté <kbd className="text-[9px] text-muted-foreground/60 font-mono">Space</kbd></label>
+                                          <div className="grid grid-cols-2 gap-x-2 gap-y-0.5">
+                                            <div className="flex items-center gap-1">
+                                              <Checkbox id={`dur-${selectedSession.id}-${exercise.id}`} checked={exercise.is_duration || false} onCheckedChange={(c) => onExerciseChange(selectedSession.id, exercise.id, "is_duration", c as boolean)} disabled={isValidated} data-session={selectedSession.id} data-exercise={exercise.id} data-field="is_duration" onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); onKeyDown(e, selectedSession.id, exercise.id, "is_duration"); } }} />
+                                              <label htmlFor={`dur-${selectedSession.id}-${exercise.id}`} className="text-[11px] cursor-pointer select-none">durée</label>
                                             </div>
-                                          )}
+                                            <div className="flex items-center gap-1">
+                                              <Checkbox id={`dist-${selectedSession.id}-${exercise.id}`} checked={exercise.is_distance || false} onCheckedChange={(c) => onExerciseChange(selectedSession.id, exercise.id, "is_distance", c as boolean)} disabled={isValidated} data-session={selectedSession.id} data-exercise={exercise.id} data-field="is_distance" onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); onKeyDown(e, selectedSession.id, exercise.id, "is_distance"); } }} />
+                                              <label htmlFor={`dist-${selectedSession.id}-${exercise.id}`} className="text-[11px] cursor-pointer select-none">distance</label>
+                                            </div>
+                                            <div className="flex items-center gap-1">
+                                              <Checkbox id={`kcal-${selectedSession.id}-${exercise.id}`} checked={(exercise as any).is_calories || false} onCheckedChange={(c) => onExerciseChange(selectedSession.id, exercise.id, "is_calories", c as boolean)} disabled={isValidated} />
+                                              <label htmlFor={`kcal-${selectedSession.id}-${exercise.id}`} className="text-[11px] cursor-pointer select-none">kcal</label>
+                                            </div>
+                                            <div className="flex items-center gap-1">
+                                              <Checkbox id={`side-${selectedSession.id}-${exercise.id}`} checked={exercise.per_side || false} onCheckedChange={(c) => onExerciseChange(selectedSession.id, exercise.id, "per_side", c as boolean)} disabled={isValidated} data-session={selectedSession.id} data-exercise={exercise.id} data-field="per_side" onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); onKeyDown(e, selectedSession.id, exercise.id, "per_side"); } }} />
+                                              <label htmlFor={`side-${selectedSession.id}-${exercise.id}`} className="text-[11px] cursor-pointer select-none">par côté</label>
+                                            </div>
+                                          </div>
                                         </div>
                                       </TableCell>
                                       <TableCell>
