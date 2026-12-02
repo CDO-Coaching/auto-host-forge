@@ -1581,7 +1581,6 @@ export default function ClientDetail() {
               is_distance: exercise.is_distance || false,
               is_calories: exercise.is_calories || false,
               request_video: exercise.request_video || false,
-            request_activity_link: exercise.request_activity_link || false,
               request_activity_link: exercise.request_activity_link || false,
               serie_details: (() => { const __sd = getSerieDetailsArray(exercise.serie_details); return __sd.length > 0 ? JSON.stringify(__sd) : null; })(),
             })

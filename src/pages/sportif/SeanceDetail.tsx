@@ -649,6 +649,7 @@ export default function SeanceDetail() {
 
         if (skipError) {
           console.error("Erreur lors du marquage des exercices non faits:", skipError);
+          return;
         }
       }
     }
@@ -712,17 +713,6 @@ export default function SeanceDetail() {
   const handleCancelCompletion = () => {
     // Mémoriser l'état actuel des retours : tant que rien ne change, on ne rouvrira pas.
     rememberCompletionSignature();
-
-    // Arrêter le timer et nettoyer complètement l'état
-    if (timerInterval) {
-      clearInterval(timerInterval);
-    }
-    setTimerInterval(null);
-    setIsSessionActive(false);
-    setSessionStartTime(null);
-    setSessionDuration(0);
-    localStorage.removeItem(`session_timer_${sessionId}`);
-    
     setCompletionDialogOpen(false);
   };
 
