@@ -98,6 +98,8 @@ export default function ExerciceDetail() {
   const [timeRemaining, setTimeRemaining] = useState(0);
   const [timerStartTimestamp, setTimerStartTimestamp] = useState<number | null>(null);
   const [targetDuration, setTargetDuration] = useState(0);
+  // Ref pour éviter que loadExerciseDetail écrase un timer déjà initialisé (closure stale)
+  const timerInitializedRef = useRef(false);
   const [timerInterval, setTimerInterval] = useState<ReturnType<typeof setInterval> | null>(null);
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [weekId, setWeekId] = useState<string | null>(null);
@@ -341,10 +343,12 @@ export default function ExerciceDetail() {
           const remaining = Math.max(0, parsed.targetDuration - elapsedSeconds);
 
           if (remaining > 0) {
+            timerInitializedRef.current = true; // empêche loadExerciseDetail d'écraser
             setTimeRemaining(remaining);
             setTimerStartTimestamp(parsed.timerStartTimestamp);
             setTargetDuration(parsed.targetDuration);
             setIsTimerRunning(true);
+            setShowTimerOverlay(true);
 
             const interval = setInterval(() => {
               const currentElapsed = Math.floor((Date.now() - parsed.timerStartTimestamp) / 1000);
@@ -357,8 +361,13 @@ export default function ExerciceDetail() {
               }
             }, 100);
             setTimerInterval(interval);
+          } else {
+            // Timer expiré pendant l'absence : marquer quand même comme initialisé
+            timerInitializedRef.current = true;
+            setTimeRemaining(0);
           }
         } else if (parsed.timeRemaining !== undefined) {
+          timerInitializedRef.current = true;
           setTimeRemaining(parsed.timeRemaining);
         }
       } catch (error) {
@@ -367,8 +376,22 @@ export default function ExerciceDetail() {
     }
 
     const handleVisibilityChange = () => {
-      if (document.visibilityState === 'visible') {
-        loadExerciseDetail();
+      if (document.visibilityState !== 'visible') return;
+      // Resynchronise le timer depuis le timestamp persisté (évite la closure stale de loadExerciseDetail)
+      const snap = localStorage.getItem(`exercise-progress-${exerciceId}`);
+      if (snap) {
+        try {
+          const p = JSON.parse(snap);
+          if (p.isTimerRunning && p.timerStartTimestamp && p.targetDuration) {
+            const elapsed = Math.floor((Date.now() - p.timerStartTimestamp) / 1000);
+            const remaining = Math.max(0, p.targetDuration - elapsed);
+            setTimeRemaining(remaining);
+            if (remaining <= 0) {
+              setIsTimerRunning(false);
+              setTimerStartTimestamp(null);
+            }
+          }
+        } catch { /* ignore */ }
       }
     };
     document.addEventListener('visibilitychange', handleVisibilityChange);
@@ -446,9 +469,11 @@ export default function ExerciceDetail() {
           .maybeSingle();
         if (sessionRow?.week_id) setWeekId(sessionRow.week_id);
       }
-      if (data.recuperation && timeRemaining === 0) {
-        setTimeRemaining(parseRecuperationTime(data.recuperation));
-        setTargetDuration(parseRecuperationTime(data.recuperation));
+      if (data.recuperation && !timerInitializedRef.current) {
+        const recupSec = parseRecuperationTime(data.recuperation);
+        setTimeRemaining(recupSec);
+        setTargetDuration(recupSec);
+        timerInitializedRef.current = true;
       }
 
       if (data.exercice) {
@@ -494,6 +519,7 @@ export default function ExerciceDetail() {
     const recuperationTime = parseRecuperationTime(recup);
     const now = Date.now();
 
+    timerInitializedRef.current = true;
     setTimeRemaining(recuperationTime);
     setTargetDuration(recuperationTime);
     setTimerStartTimestamp(now);
@@ -857,6 +883,7 @@ export default function ExerciceDetail() {
     }
     if (exercise?.recuperation) {
       const recupTime = parseRecuperationTime(exercise.recuperation);
+      timerInitializedRef.current = true;
       setTimeRemaining(recupTime);
       setTargetDuration(recupTime);
     }

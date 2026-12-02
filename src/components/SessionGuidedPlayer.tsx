@@ -183,6 +183,7 @@ export function SessionGuidedPlayer({
               ? `${dur} s par côté (2 côtés) / ${restSec} s de récup × ${n}`
               : (restSec > 0 ? `${dur} s d'effort / ${restSec} s de récup × ${n}` : `${dur} s × ${n}`));
           const startDesc = [structure, lib.description].filter(Boolean).join("\n\n");
+          const autoChargeCi = chargeInfo(sd.charge);
           const pushAutoWork = (id: string, phaseLabel: string, isFirstSide: boolean) => {
             const isStart = firstSerie && isFirstSide;
             // Pré-décompte « prépare-toi » :
@@ -194,11 +195,15 @@ export function SessionGuidedPlayer({
             out.push({
               ...(base as GuidedStep), id, type: "work", isDuration: true, seconds: dur,
               refRpe: sd.rpe ? String(sd.rpe) : undefined, refTempo: sd.tempo ? String(sd.tempo) : undefined,
+              targetCharge: autoChargeCi.targetCharge, chargeNeedsInput: autoChargeCi.chargeNeedsInput,
+              refCharge: autoChargeCi.refCharge,
               phaseLabel, phaseColor: "#52b788",
-              autoStart: !isStart, autoAdvance: true, prepSeconds: prep, compact: !isStart,
+              autoStart: !isStart, autoAdvance: autoChargeCi.chargeNeedsInput ? false : true,
+              prepSeconds: prep, compact: !isStart,
               onDefer: isStart ? () => deferExercises([ex.id]) : undefined,
               description: isStart ? startDesc : undefined,
               coachNote: isStart ? (coachNote || undefined) : undefined,
+              onDone: autoChargeCi.chargeNeedsInput ? (d) => setResult(ex.id, i, { actual_charge: d.charge ?? null }) : undefined,
             });
           };
           if (perSide) {
@@ -273,6 +278,7 @@ export function SessionGuidedPlayer({
           const coachNote = r === 0 ? coachNoteOf(m.ex, sd) : "";
           const desc = r === 0 ? (m.lib.description || undefined) : undefined;
           const isLastExOfRound = k === metas.length - 1;
+          const ssChargeCi = chargeInfo(sd.charge);
           const base: Partial<GuidedStep> = {
             exName: m.ex.exercice, exNumber: m.number, exColor: m.color,
             serieLabel: `Tour ${r + 1} / ${rounds}`, videoUrl: m.lib.video_url || undefined,
@@ -294,16 +300,23 @@ export function SessionGuidedPlayer({
             out.push({
               ...(base as GuidedStep), id: `w_${m.ex.id}_${r}b`, type: "work", isDuration: true, seconds: dur,
               refRpe: sd.rpe ? String(sd.rpe) : undefined, refTempo: sd.tempo ? String(sd.tempo) : undefined,
+              targetCharge: ssChargeCi.targetCharge, chargeNeedsInput: ssChargeCi.chargeNeedsInput,
+              refCharge: ssChargeCi.refCharge,
               phaseLabel: "🔥 Côté 2", phaseColor: "#52b788",
-              autoStart: true, autoAdvance: false, prepSeconds: 5, compact: true,
+              autoStart: true, autoAdvance: !ssChargeCi.chargeNeedsInput, prepSeconds: 5, compact: true,
               description: undefined, coachNote: undefined,
+              onDone: ssChargeCi.chargeNeedsInput ? (d) => setResult(m.ex.id, r, { actual_charge: d.charge ?? null }) : undefined,
             });
           } else if (isTimed) {
             out.push({
               ...(base as GuidedStep), id: `w_${m.ex.id}_${r}`, type: "work", isDuration: true, seconds: dur,
               refRpe: sd.rpe ? String(sd.rpe) : undefined, refTempo: sd.tempo ? String(sd.tempo) : undefined,
+              targetCharge: ssChargeCi.targetCharge, chargeNeedsInput: ssChargeCi.chargeNeedsInput,
+              refCharge: ssChargeCi.refCharge,
               phaseLabel: m.isEmom ? `🔥 ${sd.reps || "?"} reps` : "🔥 Vas-y",
-              phaseColor: "#52b788", autoStart: true, autoAdvance: false, prepSeconds: firstTimed ? 5 : 3,
+              phaseColor: "#52b788", autoStart: true, autoAdvance: !ssChargeCi.chargeNeedsInput,
+              prepSeconds: firstTimed ? 5 : 3,
+              onDone: ssChargeCi.chargeNeedsInput ? (d) => setResult(m.ex.id, r, { actual_charge: d.charge ?? null }) : undefined,
             });
           } else {
             const ci = chargeInfo(sd.charge);
