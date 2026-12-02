@@ -114,22 +114,22 @@ export function GuidedOverlay({ steps, onClose, onFinish, initialIdx, onStepChan
     setCharge(carry?.charge ?? step.targetCharge ?? "");
     setComment(""); setShowComment(false); setShowEdit(false); setErr("");
     setRpeAck({});
-    if (isRecup) {
-      if (step.seconds && step.seconds > 0) {
-        // Restaurer le timer si l'utilisateur a quitté la page pendant la récup
-        const savedKey = `guided-recup-${step.id}`;
-        const saved = localStorage.getItem(savedKey);
-        if (saved) {
-          try {
-            const { startTimestamp, targetSeconds } = JSON.parse(saved);
-            const elapsed = Math.floor((Date.now() - startTimestamp) / 1000);
-            const restored = Math.max(0, targetSeconds - elapsed);
-            if (restored > 0) { setRemaining(restored); setMode("run"); return; }
-          } catch { /* ignore */ }
-          localStorage.removeItem(savedKey);
-        }
-        setRemaining(step.seconds); setMode("run");
+    // Tentative de restauration depuis localStorage (recup ET work en durée)
+    if ((isRecup || isWorkDur) && step.seconds && step.seconds > 0) {
+      const savedKey = `guided-timer-${step.id}`;
+      const saved = localStorage.getItem(savedKey);
+      if (saved) {
+        try {
+          const { startTimestamp, targetSeconds } = JSON.parse(saved);
+          const elapsed = Math.floor((Date.now() - startTimestamp) / 1000);
+          const restored = Math.max(0, targetSeconds - elapsed);
+          if (restored > 0) { setRemaining(restored); setMode("run"); return; }
+        } catch { /* ignore */ }
+        localStorage.removeItem(savedKey);
       }
+    }
+    if (isRecup) {
+      if (step.seconds && step.seconds > 0) { setRemaining(step.seconds); setMode("run"); }
       else { setRemaining(0); setMode("stopped"); }
     } else if (isWorkDur) {
       if (step.autoStart) {
@@ -142,13 +142,12 @@ export function GuidedOverlay({ steps, onClose, onFinish, initialIdx, onStepChan
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [idx, step?.id]);
 
-  // Sauvegarder le timestamp de démarrage de la récup pour résister aux navigations
+  // Sauvegarder le timestamp quand le timer tourne (recup OU work en durée)
   useEffect(() => {
-    if (mode === "run" && isRecup && step?.id && step?.seconds) {
-      const savedKey = `guided-recup-${step.id}`;
+    if (mode === "run" && (isRecup || isWorkDur) && step?.id && step?.seconds) {
+      const savedKey = `guided-timer-${step.id}`;
       const existing = localStorage.getItem(savedKey);
       if (!existing) {
-        // Premier démarrage : startTimestamp calculé depuis remaining actuel
         localStorage.setItem(savedKey, JSON.stringify({
           startTimestamp: Date.now() - (step.seconds - remaining) * 1000,
           targetSeconds: step.seconds,
@@ -158,12 +157,10 @@ export function GuidedOverlay({ steps, onClose, onFinish, initialIdx, onStepChan
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode, step?.id]);
 
-  // Nettoyer la clé de récup quand on change d'étape ou qu'on ferme
+  // Nettoyer la clé quand on change d'étape ou qu'on ferme
   useEffect(() => {
     return () => {
-      if (step?.type === "recup" && step?.id) {
-        localStorage.removeItem(`guided-recup-${step.id}`);
-      }
+      if (step?.id) localStorage.removeItem(`guided-timer-${step.id}`);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [idx]);
@@ -184,10 +181,10 @@ export function GuidedOverlay({ steps, onClose, onFinish, initialIdx, onStepChan
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode, idx]);
 
-  // Nettoyer la clé de récup quand le timer se termine
+  // Nettoyer la clé quand le timer se termine
   useEffect(() => {
-    if (mode === "stopped" && isRecup && step?.id) {
-      localStorage.removeItem(`guided-recup-${step.id}`);
+    if (mode === "stopped" && step?.id) {
+      localStorage.removeItem(`guided-timer-${step.id}`);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode]);
