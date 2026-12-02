@@ -558,20 +558,51 @@ export function useUniversalTimer() {
     };
   }, [isRunning, updateTimerDisplay]);
 
-  // Restaurer l'état au chargement
+  // Restaurer l'état au chargement (après un rechargement iOS, retour d'app…)
   useEffect(() => {
     const storedState = localStorage.getItem(STATE_KEY);
-    if (storedState) {
-      try {
-        const state: TimerState = JSON.parse(storedState);
-        if (state.startTime) {
-          const elapsed = (Date.now() - state.startTime) / 1000;
-          pausedTimeRef.current = elapsed * 1000;
-          setCurrentRound(state.currentRound);
-          setIsWorkPhase(state.isWorkPhase);
-        }
-      } catch {}
+    if (!storedState) return;
+    try {
+      const state: TimerState = JSON.parse(storedState);
+      if (!state.startTime) return;
+
+      // Temps écoulé réel depuis le dernier démarrage + temps déjà mis en pause
+      const elapsedMs = (Date.now() - state.startTime) + (state.pausedTime || 0);
+      const elapsed = elapsedMs / 1000;
+
+      // Calculer le temps restant selon le type
+      let totalDuration = 0;
+      if (settings.type === 'countdown') {
+        totalDuration = settings.duration;
+      } else if (settings.type === 'emom') {
+        totalDuration = settings.rounds * settings.emomInterval;
+      } else if (settings.type === 'tabata') {
+        const cycleTime = (settings.perSide ? 2 : 1) * settings.workTime
+          + (settings.perSide ? (settings.changeTime || 5) : 0)
+          + settings.restTime;
+        totalDuration = settings.rounds * cycleTime;
+      } else if (settings.type === 'sequence') {
+        const stepTotal = (settings.steps || []).reduce((s, st) => s + st.duration, 0);
+        totalDuration = settings.rounds * stepTotal;
+      }
+
+      const remaining = totalDuration > 0 ? Math.max(0, totalDuration - elapsed) : 0;
+
+      if (remaining > 0) {
+        // Restaurer et relancer automatiquement
+        setTimeRemaining(remaining);
+        setCurrentRound(state.currentRound);
+        setIsWorkPhase(state.isWorkPhase);
+        pausedTimeRef.current = elapsedMs;
+        startTimeRef.current = performance.now();
+        setIsRunning(true);
+      } else {
+        localStorage.removeItem(STATE_KEY);
+      }
+    } catch {
+      localStorage.removeItem(STATE_KEY);
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Gérer la visibilité de la page

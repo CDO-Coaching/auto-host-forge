@@ -332,7 +332,7 @@ export function SessionGuidedPlayer({
           // RPE + commentaire pour CETTE série de CET exercice (demandé à chaque série).
           // Le repos inter-tour est porté par l'étape RPE du dernier exo du tour.
           const restSec = (isLastExOfRound && !lastRound)
-            ? (recupSeconds(metas[0].sData[r]?.recuperation || "") || 60)
+            ? (metas.reduce((best: number, m: any) => best || recupSeconds(m.sData[r]?.recuperation || ""), 0) as number)
             : 0;
           const nextLbl = (lastRound && isLastExOfRound)
             ? congrats

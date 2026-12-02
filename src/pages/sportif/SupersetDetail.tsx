@@ -310,8 +310,11 @@ export default function SupersetDetail() {
     loadSupersetDetail();
 
     const handleVisibilityChange = () => {
-      if (document.visibilityState === 'visible') {
-        loadSupersetDetail();
+      if (document.visibilityState !== 'visible') return;
+      // Restaurer uniquement les validations depuis localStorage (pas de rechargement réseau)
+      const savedValidations = localStorage.getItem(`superset-series-validations-${supersetId}`);
+      if (savedValidations) {
+        try { setSerieValidations(JSON.parse(savedValidations)); } catch { /* ignore */ }
       }
     };
     document.addEventListener('visibilitychange', handleVisibilityChange);
