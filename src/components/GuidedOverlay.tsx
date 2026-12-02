@@ -89,14 +89,23 @@ export function GuidedOverlay({ steps, onClose, onFinish, initialIdx, onStepChan
   const isWorkDur = step?.type === "work" && step?.isDuration === true;
   const isRecup = step?.type === "recup";
 
+  const clearTimerKey = (s: GuidedStep | undefined) => {
+    if (s?.id) localStorage.removeItem(`guided-timer-${s.id}`);
+  };
+
   const goNext = () => {
+    clearTimerKey(step);
     if (idx >= total - 1) { onFinish?.(); onClose(); return; }
     setIdx((i) => i + 1);
   };
-  const goPrev = () => { setIdx((i) => Math.max(0, i - 1)); };
+  const goPrev = () => {
+    clearTimerKey(step);
+    setIdx((i) => Math.max(0, i - 1));
+  };
   // « Série non faite » : enregistre le saut puis avance au-delà de toutes les
   // étapes de la même série (effort(s) + récup/RPE), jusqu'à la série suivante.
   const skipSerie = () => {
+    clearTimerKey(step);
     step.onSkipSerie?.();
     const key = step.serieKey;
     let j = idx + 1;
@@ -157,13 +166,6 @@ export function GuidedOverlay({ steps, onClose, onFinish, initialIdx, onStepChan
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode, step?.id]);
 
-  // Nettoyer la clé quand on change d'étape ou qu'on ferme
-  useEffect(() => {
-    return () => {
-      if (step?.id) localStorage.removeItem(`guided-timer-${step.id}`);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [idx]);
 
   // Décompte (prep → run → stop). Ne passe jamais à l'étape suivante tout seul.
   useEffect(() => {
