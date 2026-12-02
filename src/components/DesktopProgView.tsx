@@ -1070,7 +1070,7 @@ export function DesktopProgView(props: DesktopProgViewProps) {
 
       {/* ── SESSION EDITOR DIALOG ─────────────────────────────────────────── */}
       <Dialog open={!!(expandedSessionId || selectedCustomSessionId)} onOpenChange={(o) => { if (!o) { setExpandedSessionId(null); setSelectedCustomSessionId(null); } }}>
-        <DialogContent className="max-w-[57vw] max-h-[90vh] p-0 gap-0 flex flex-col overflow-hidden">
+        <DialogContent className="max-w-[57vw] max-h-[96vh] p-0 gap-0 flex flex-col overflow-hidden">
           {(() => {
             const curIdx = expandedSessionId ? sessions.findIndex(s => s.id === expandedSessionId) : -1;
             const prev = curIdx > 0 ? sessions[curIdx - 1] : null;
@@ -1754,13 +1754,13 @@ export function DesktopProgView(props: DesktopProgViewProps) {
                         <TableHeader>
                           <TableRow>
                             <TableHead className="w-[44px]" />
-                            <TableHead className="w-[170px]">Exercice</TableHead>
+                            <TableHead className="w-[185px]">Exercice</TableHead>
                             <TableHead className="w-[86px]">Récup</TableHead>
-                            <TableHead className="w-[130px]">Reps</TableHead>
+                            <TableHead className="w-[105px]">Reps</TableHead>
                             <TableHead className="w-[70px]">Charge</TableHead>
                             <TableHead className="w-[48px]">RPE</TableHead>
                             <TableHead className="w-[62px]">Tempo</TableHead>
-                            <TableHead className="w-[110px]">Comm.</TableHead>
+                            <TableHead className="w-[115px]">Comm.</TableHead>
                             <TableHead className="w-[76px]">Séries</TableHead>
                             <TableHead className="w-[36px] text-center"><Video className="h-4 w-4 mx-auto" /></TableHead>
                             <TableHead className="w-[28px]" />
