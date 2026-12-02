@@ -4148,7 +4148,11 @@ export default function ClientDetail() {
   //   de repli sur le nom : sinon le commentaire d'un homonyme « remonte ».
   // - sinon → repli sur la map par nom (copie de semaine / aperçu).
   const getExerciseFeedback = (sessionId: number, exerciceName: string, exId?: string) => {
-    if (exId) return sanitizeFb(feedbackById[exId] || null);
+    if (exId) {
+      const direct = sanitizeFb(feedbackById[exId] || null);
+      if (direct) return direct;
+      // exId absent de feedbackById = exercice fraîchement copié → repli sur le feedback par nom
+    }
     return sanitizeFb(copiedWeekFeedback[`${sessionId}-${exerciceName}`] || null);
   };
 
