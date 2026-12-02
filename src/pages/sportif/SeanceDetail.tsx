@@ -649,7 +649,8 @@ export default function SeanceDetail() {
 
         if (skipError) {
           console.error("Erreur lors du marquage des exercices non faits:", skipError);
-          return;
+          toast({ title: "Attention", description: "Certains exercices non faits n'ont pas pu être marqués.", variant: "destructive" });
+          // On continue quand même pour sauvegarder la complétion de la séance
         }
       }
     }
