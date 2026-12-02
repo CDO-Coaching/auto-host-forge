@@ -89,6 +89,32 @@ export function GuidedOverlay({ steps, onClose, onFinish, initialIdx, onStepChan
   const isWorkDur = step?.type === "work" && step?.isDuration === true;
   const isRecup = step?.type === "recup";
 
+  // Refs pour lire mode/remaining à tout moment sans stale closure
+  const modeRef = useRef<Mode>("idle");
+  const remainingRef = useRef(0);
+  useEffect(() => { modeRef.current = mode; }, [mode]);
+  useEffect(() => { remainingRef.current = remaining; }, [remaining]);
+
+  // Sauvegarde instantanée quand l'app part en arrière-plan (iOS PWA / onglet caché)
+  useEffect(() => {
+    if (!(isRecup || isWorkDur) || !step?.id || !step?.seconds) return;
+    const stepId = step.id;
+    const stepSeconds = step.seconds;
+    const onHide = () => {
+      if (document.visibilityState !== "hidden") return;
+      const m = modeRef.current;
+      const r = remainingRef.current;
+      if (m !== "run" && m !== "prep") return;
+      const startTimestamp = m === "run"
+        ? Date.now() - (stepSeconds - r) * 1000
+        : Date.now();
+      localStorage.setItem(`guided-timer-${stepId}`, JSON.stringify({ startTimestamp, targetSeconds: stepSeconds }));
+    };
+    document.addEventListener("visibilitychange", onHide);
+    return () => document.removeEventListener("visibilitychange", onHide);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step?.id, step?.seconds, isRecup, isWorkDur]);
+
   const clearTimerKey = (s: GuidedStep | undefined) => {
     if (s?.id) localStorage.removeItem(`guided-timer-${s.id}`);
   };
@@ -152,13 +178,19 @@ export function GuidedOverlay({ steps, onClose, onFinish, initialIdx, onStepChan
   }, [idx, step?.id]);
 
   // Sauvegarder le timestamp quand le timer tourne (recup OU work en durée)
+  // Inclut le mode "prep" : si l'athlète quitte pendant le compte à rebours de démarrage,
+  // on restaure en sautant la prépa (startTimestamp = maintenant, travail plein).
   useEffect(() => {
-    if (mode === "run" && (isRecup || isWorkDur) && step?.id && step?.seconds) {
+    if ((mode === "run" || mode === "prep") && (isRecup || isWorkDur) && step?.id && step?.seconds) {
       const savedKey = `guided-timer-${step.id}`;
       const existing = localStorage.getItem(savedKey);
       if (!existing) {
+        // En mode "run" : calcul précis depuis remaining. En mode "prep" : pleine durée.
+        const startTimestamp = mode === "run"
+          ? Date.now() - (step.seconds - remaining) * 1000
+          : Date.now();
         localStorage.setItem(savedKey, JSON.stringify({
-          startTimestamp: Date.now() - (step.seconds - remaining) * 1000,
+          startTimestamp,
           targetSeconds: step.seconds,
         }));
       }
