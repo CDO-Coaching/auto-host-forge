@@ -151,7 +151,7 @@ export function SessionGuidedPlayer({
     const coachNoteOf = (ex: any, sd: Serie) => (sd?.commentaire || ex?.commentaire || "").trim();
 
     // ── Exercice simple ───────────────────────────────────────────────────────
-    const pushExercise = (ex: any, number: number, congrats: string) => {
+    const pushExercise = (ex: any, number: number) => {
       const sData = seriesOf(ex);
       const isDur = ex?.is_duration === true;
       const perSide = ex?.per_side === true;
@@ -165,7 +165,7 @@ export function SessionGuidedPlayer({
         const dur = isEmom ? 60 : (isDur ? (parseInt(String(sd.reps), 10) || 0) : 0);
         const firstSerie = i === 0;
         const lastSerie = i === n - 1;
-        const nextLabel = lastSerie ? congrats : `Série ${i + 2}`;
+        const nextLabel = lastSerie ? "" : `Série ${i + 2}`; // fin d'exo : complété après ordonnancement
         const coachNote = coachNoteOf(ex, sd);
         const base: Partial<GuidedStep> = {
           exName: ex.exercice, exNumber: number, exColor: color,
@@ -214,7 +214,7 @@ export function SessionGuidedPlayer({
             pushAutoWork(`w_${ex.id}_${i}`, isEmom ? `🔥 ${sd.reps || "?"} reps` : "🔥 Vas-y", true);
           }
           out.push(lastSerie
-            ? { id: `r_${ex.id}_${i}`, exId: ex.id, serieKey: `${ex.id}:${i}`, type: "recup", seconds: 0, nextLabel, refRpe: sd.rpe ? String(sd.rpe) : undefined, videoUrl: lib.video_url || undefined, onRpe: (rpe) => setResult(ex.id, i, { rpe }), onComment: (t) => setResult(ex.id, i, { comment: t }) }
+            ? { id: `r_${ex.id}_${i}`, exId: ex.id, serieKey: `${ex.id}:${i}`, type: "recup", seconds: 0, endOfExercise: true, nextLabel, exName: ex.exercice, exColor: color, refRpe: sd.rpe ? String(sd.rpe) : undefined, videoUrl: lib.video_url || undefined, onRpe: (rpe) => setResult(ex.id, i, { rpe }), onComment: (t) => setResult(ex.id, i, { comment: t }) }
             : { id: `r_${ex.id}_${i}`, exId: ex.id, serieKey: `${ex.id}:${i}`, type: "recup", seconds: isEmom ? 0 : restSec, nextLabel, autoAdvance: true, videoUrl: lib.video_url || undefined });
           return;
         }
@@ -234,6 +234,7 @@ export function SessionGuidedPlayer({
         });
         out.push({
           id: `r_${ex.id}_${i}`, exId: ex.id, serieKey: `${ex.id}:${i}`, type: "recup", seconds: lastSerie ? 0 : recupSeconds(sd.recuperation), nextLabel,
+          endOfExercise: lastSerie, exName: ex.exercice, exColor: color,
           refRpe: lastSerie && sd.rpe ? String(sd.rpe) : undefined,
           videoUrl: lib.video_url || undefined,
           onRpe: (rpe) => setResult(ex.id, i, { rpe }), onComment: (t) => setResult(ex.id, i, { comment: t }),
@@ -242,7 +243,7 @@ export function SessionGuidedPlayer({
     };
 
     // ── Superset : alternance des exercices à chaque tour ─────────────────────
-    const pushSuperset = (exs: any[], startNumber: number, congrats: string) => {
+    const pushSuperset = (exs: any[], startNumber: number) => {
       const metas = exs.map((ex, k) => {
         const sData = seriesOf(ex);
         return { ex, sData, isDur: ex?.is_duration === true, isEmom: emomOf(ex, sData), lib: libOf(ex), color: colorOf(startNumber - 1 + k), number: startNumber + k };
@@ -331,11 +332,12 @@ export function SessionGuidedPlayer({
 
           // RPE + commentaire pour CETTE série de CET exercice (demandé à chaque série).
           // Le repos inter-tour est porté par l'étape RPE du dernier exo du tour.
-          const restSec = (isLastExOfRound && !lastRound)
-            ? (metas.reduce((best: number, m: any) => best || recupSeconds(m.sData[r]?.recuperation || ""), 0) as number)
-            : 0;
-          const nextLbl = (lastRound && isLastExOfRound)
-            ? congrats
+          const roundRest = metas.reduce((best: number, m: any) => best || recupSeconds(m.sData[r]?.recuperation || ""), 0) as number;
+          const endOfSuperset = lastRound && isLastExOfRound;
+          // Pas de récup en fin de superset : écran de transition « Suivant ».
+          const restSec = (isLastExOfRound && !lastRound) ? roundRest : 0;
+          const nextLbl = endOfSuperset
+            ? "" // complété après ordonnancement
             : isLastExOfRound
               ? `Tour ${r + 2} / ${rounds}`
               : `Au suivant : ${metas[k + 1].ex.exercice}`;
@@ -343,6 +345,8 @@ export function SessionGuidedPlayer({
             id: `rpe_${m.ex.id}_${r}`, exId: m.ex.id, serieKey: `${m.ex.id}:${r}`, type: "recup", seconds: restSec,
             exName: m.ex.exercice, exColor: m.color, exNumber: m.number,
             serieLabel: `Tour ${r + 1} / ${rounds}`,
+            endOfExercise: endOfSuperset,
+            doneLabel: endOfSuperset ? metas.map((mm) => mm.ex.exercice).join(" + ") : undefined,
             videoUrl: m.lib.video_url || undefined,
             refRpe: sd.rpe ? String(sd.rpe) : undefined,
             nextLabel: nextLbl,
@@ -367,14 +371,9 @@ export function SessionGuidedPlayer({
     }
 
     let number = 0;
-    blocks.forEach((block, bIdx) => {
-      const last = bIdx === blocks.length - 1;
-      const nextName = last ? "" : (blocks[bIdx + 1].type === "single"
-        ? (blocks[bIdx + 1] as any).ex.exercice
-        : (blocks[bIdx + 1] as any).exs.map((e: any) => e.exercice).join(" + "));
-      const congrats = last ? "Bravo, séance terminée 🎉" : `Bravo ! 👏 Ensuite : ${nextName}`;
-      if (block.type === "single") { number += 1; pushExercise(block.ex, number, congrats); }
-      else { pushSuperset(block.exs, number + 1, congrats); number += block.exs.length; }
+    blocks.forEach((block) => {
+      if (block.type === "single") { number += 1; pushExercise(block.ex, number); }
+      else { pushSuperset(block.exs, number + 1); number += block.exs.length; }
     });
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -403,11 +402,20 @@ export function SessionGuidedPlayer({
     setInitialIdx(idx0);
   }, [steps, storageKey]);
 
+  // Écran de fin d'exercice selon l'ordre RÉEL (un exo peut être reporté en fin de
+  // séance) : annonce l'exercice qui suit ; rien après le tout dernier.
+  const playSteps = useMemo<GuidedStep[]>(() => orderedSteps.map((s, k) => {
+    if (!s.endOfExercise) return s;
+    const next = orderedSteps[k + 1];
+    if (!next) return { ...s, endOfExercise: false, seconds: 0, nextLabel: "Bravo, séance terminée 🎉" };
+    return { ...s, nextLabel: next.exName || s.nextLabel };
+  }), [orderedSteps]);
+
   if (!ready || orderedSteps.length === 0) return null;
 
   return (
     <GuidedOverlay
-      steps={orderedSteps}
+      steps={playSteps}
       initialIdx={initialIdx}
       onStepChange={saveProgress}
       baseElapsed={baseElapsed}
