@@ -126,6 +126,39 @@ function formatAmrapDuration(seconds: number): string {
   return `${m} min`;
 }
 
+// ── Navigation verticale au clavier (↑ / ↓) dans le tableau d'exercices ───────
+// Passe à la même colonne de l'exercice précédent / suivant (ordre d'affichage).
+// Capté en phase de capture sur le tableau : passe avant les menus déroulants
+// (qui s'ouvriraient sinon sur ↓) et avant le compteur de séries.
+// Les menus ouverts ne sont pas concernés : le focus est alors dans la liste.
+const VERTICAL_NAV_FIELDS = new Set(["recuperation", "reps", "type_select", "per_side", "charge", "rpe", "tempo", "commentaire", "series"]);
+
+function handleTableArrowNav(e: React.KeyboardEvent) {
+  if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+  if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  const el = e.target as HTMLElement | null;
+  if (!el || el.getAttribute("aria-expanded") === "true") return;
+  const session = el.getAttribute("data-session");
+  const field = el.getAttribute("data-field");
+  const serieField = el.getAttribute("data-serie-field");
+  let selector: string | null = null;
+  if (session && field && VERTICAL_NAV_FIELDS.has(field)) selector = `[data-session="${session}"][data-field="${field}"]`;
+  else if (serieField) selector = `[data-serie-field="${serieField}"]`;
+  if (!selector) return;
+  const all = Array.from(document.querySelectorAll<HTMLElement>(selector))
+    .filter((x) => !x.hasAttribute("disabled") && x.offsetParent !== null);
+  const idx = all.indexOf(el);
+  // On bloque toujours le comportement par défaut (ouverture du menu, curseur
+  // en début/fin de champ, +/- des séries), même en haut ou en bas du tableau.
+  e.preventDefault();
+  e.stopPropagation();
+  const target = idx >= 0 ? all[idx + (e.key === "ArrowDown" ? 1 : -1)] : undefined;
+  if (!target) return;
+  target.focus();
+  if (target instanceof HTMLInputElement) target.select();
+  target.scrollIntoView({ block: "nearest" });
+}
+
 // ── SeriesStepper — defined at module level so React identity is stable ───────
 interface StepperProps {
   sessionId: number;
@@ -164,8 +197,9 @@ function SeriesStepper({
       data-field="series"
       onKeyDown={(e) => {
         if (isValidated) return;
-        if (e.key === "ArrowUp" || e.key === "ArrowRight") { e.preventDefault(); increment(); }
-        else if (e.key === "ArrowDown" || e.key === "ArrowLeft") { e.preventDefault(); decrement(); }
+        // ← / → : baisser / augmenter (↑ / ↓ servent à changer de ligne).
+        if (e.key === "ArrowRight") { e.preventDefault(); increment(); }
+        else if (e.key === "ArrowLeft") { e.preventDefault(); decrement(); }
         else if (e.key === "Enter") {
           e.preventDefault();
           const fields = Array.from(document.querySelectorAll(`[data-session="${sessionId}"][data-field="exercice"]`));
@@ -1750,7 +1784,7 @@ export function DesktopProgView(props: DesktopProgViewProps) {
                 {selectedSession.session_type === "renfo" && (
                   <>
                     <div className="overflow-x-auto">
-                      <Table className="table-fixed text-xs [&_td]:py-1 [&_td]:px-2 [&_th]:py-1.5 [&_th]:px-2">
+                      <Table className="table-fixed text-xs [&_td]:py-1 [&_td]:px-2 [&_th]:py-1.5 [&_th]:px-2" onKeyDownCapture={handleTableArrowNav}>
                         <TableHeader>
                           <TableRow>
                             <TableHead className="w-[44px]" />
