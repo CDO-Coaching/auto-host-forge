@@ -1,4 +1,4 @@
-import { Calendar, LayoutDashboard, Target, LineChart, UserCog } from "lucide-react";
+import { Calendar, LayoutDashboard, Target, LineChart, UserCog, Headphones } from "lucide-react";
 import { NavLink } from "react-router-dom";
 import {
   Sidebar,
@@ -16,6 +16,7 @@ const baseMenuItems = [
   { title: "Tableau de bord", url: "/sportif/dashboard", icon: LayoutDashboard },
   { title: "Mes séances", url: "/sportif/seances", icon: Calendar },
   { title: "Mes objectifs", url: "/sportif/objectifs", icon: Target },
+  { title: "Méditation", url: "/sportif/meditation", icon: Headphones },
   { title: "Mon suivi", url: "/sportif/suivi", icon: LineChart },
   { title: "Mon compte", url: "/sportif/compte", icon: UserCog },
 ];
