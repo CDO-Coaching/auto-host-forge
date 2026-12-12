@@ -400,7 +400,7 @@ export default function Meditation() {
         </Button>
         <div>
           <h1 className="text-2xl font-bold">Méditation & Mental</h1>
-          <p className="text-muted-foreground text-sm">Audios guidés · {AUDIO_LIBRARY.length + 1} contenus</p>
+          <p className="text-muted-foreground text-sm">Audios guidés · {AUDIO_LIBRARY.length + 1} contenus disponibles</p>
         </div>
       </div>
 
