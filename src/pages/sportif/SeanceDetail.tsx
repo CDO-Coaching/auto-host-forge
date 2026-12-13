@@ -1161,17 +1161,23 @@ export default function SeanceDetail() {
           </div>
         )}
 
-        {/* Consignes en haut pour les séances cardio (commentaire du coach) */}
-        {isCardioSession && (() => {
+        {/* Consignes en haut — commentaires du coach pour TOUS les types de séance */}
+        {(() => {
           const comments = exercises
-            .map((it: any) => it?.commentaire)
-            .filter((c: any) => c && String(c).trim());
+            .flatMap((it: any) => {
+              if (it?.isSuperset) return (it.exercises || []).map((ex: any) => ({ label: ex?.exercice, text: ex?.commentaire }));
+              return [{ label: it?.exercice, text: it?.commentaire }];
+            })
+            .filter((c: any) => c.text && String(c.text).trim());
           if (comments.length === 0) return null;
           return (
             <div className="rounded-lg border border-primary/30 bg-primary/5 p-3 space-y-1.5">
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-primary">Consignes</p>
-              {comments.map((c: string, i: number) => (
-                <p key={i} className="text-sm leading-relaxed whitespace-pre-wrap break-words">{c}</p>
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-primary">📝 Consignes du coach</p>
+              {comments.map((c: { label: string; text: string }, i: number) => (
+                <div key={i}>
+                  {c.label && <p className="text-[10px] font-semibold text-muted-foreground capitalize">{c.label.toLowerCase()}</p>}
+                  <p className="text-sm leading-relaxed whitespace-pre-wrap break-words">{c.text}</p>
+                </div>
               ))}
             </div>
           );
@@ -1256,6 +1262,9 @@ export default function SeanceDetail() {
                       <p className="text-[13px] font-medium text-muted-foreground/90 mt-2 leading-snug break-words capitalize" style={{ fontFamily: "'Sora', system-ui, sans-serif" }}>
                         {item.exercises.map((ex: any) => (ex.exercice || "").toLowerCase()).join(" + ")}
                       </p>
+                      {item.exercises.some((ex: any) => ex.commentaire) && (
+                        <p className="text-[11px] text-primary/80 italic mt-1">📝 Consignes du coach</p>
+                      )}
                       {isCompleted && (
                         <p className="text-[11px] text-muted-foreground mt-1.5">
                           RPE ressenti : <span className="font-semibold text-foreground">{item.exercises.map((ex: any) => ex.sportif_rpe).filter((v: any) => v != null).join(" · ") || "-"}</span>
@@ -1291,6 +1300,9 @@ export default function SeanceDetail() {
                               </span>
                             </p>
                             {!isCardio && <p className={`text-[13px] font-medium mt-2 leading-snug break-words capitalize ${skipped ? "text-muted-foreground/60 line-through" : "text-muted-foreground/90"}`} style={{ fontFamily: "'Sora', system-ui, sans-serif" }}>{(item.exercice || "").toLowerCase()}</p>}
+                            {!isCardio && item.commentaire && (
+                              <p className="text-[11px] text-primary/80 italic mt-1 line-clamp-2 leading-snug">📝 {item.commentaire}</p>
+                            )}
                             {!isCardio && skipped && <span className="inline-block mt-1 text-[10px] px-2 py-0.5 rounded-full bg-muted text-muted-foreground font-medium">Non fait (passé)</span>}
                             {!isCardio && skipped && !session?.completed_at && (
                               <button
