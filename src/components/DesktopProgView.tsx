@@ -385,6 +385,7 @@ export interface DesktopProgViewProps {
   onExerciseDragStart: (sessionId: number, exerciseId: number) => void;
   onExerciseDragOver: (e: React.DragEvent) => void;
   onExerciseDrop: (e: React.DragEvent, sessionId: number, exerciseId: number) => void;
+  onSuperSetDragStart?: (sessionId: number, groupId: string) => void;
 
   // Series collapse state
   collapsedSeriesExercises: Record<string, boolean>;
@@ -499,7 +500,7 @@ export function DesktopProgView(props: DesktopProgViewProps) {
     onCreateSession, onDeleteSession, onSessionDurationChange,
     onAddExercise, onDeleteExercise, onExerciseChange, onSerieDetailChange, onKeyDown,
     onSessionDragStart, onSessionDragOver, onSessionDrop,
-    onExerciseDragStart, onExerciseDragOver, onExerciseDrop,
+    onExerciseDragStart, onExerciseDragOver, onExerciseDrop, onSuperSetDragStart,
     collapsedSeriesExercises, setCollapsedSeriesExercises,
     autoOpenExercise, setAutoOpenExercise,
     copiedWeekFeedback, setCopiedWeekFeedback, getExerciseFeedback,
@@ -532,6 +533,22 @@ export function DesktopProgView(props: DesktopProgViewProps) {
   const [selectedCustomSessionId, setSelectedCustomSessionId] = React.useState<string | null>(null);
   const [cardioMenuOpen, setCardioMenuOpen] = React.useState(false);
   const [showOverview, setShowOverview] = React.useState(false);
+
+  const exerciseScrollRef = React.useRef<HTMLDivElement>(null);
+
+  const handleDragOverWithScroll = React.useCallback((e: React.DragEvent) => {
+    onExerciseDragOver(e);
+    const container = exerciseScrollRef.current;
+    if (!container) return;
+    const rect = container.getBoundingClientRect();
+    const threshold = 80;
+    const speed = 10;
+    if (e.clientY < rect.top + threshold) {
+      container.scrollTop -= speed;
+    } else if (e.clientY > rect.bottom - threshold) {
+      container.scrollTop += speed;
+    }
+  }, [onExerciseDragOver]);
 
   const selectedSession = sessions.find((s) => s.id === expandedSessionId) ?? null;
   const selectedCustomSession = customSessions.find((s) => s.id === selectedCustomSessionId) ?? null;
@@ -1411,7 +1428,7 @@ export function DesktopProgView(props: DesktopProgViewProps) {
               )}
 
               {/* Exercise content */}
-              <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-4">
+              <div ref={exerciseScrollRef} className="flex-1 min-h-0 overflow-y-auto p-4 space-y-4">
 
                 {/* ── CARDIO ─────────────────────────────────────────────── */}
                 {selectedSession.session_type === "cardio" && (
@@ -1681,7 +1698,7 @@ export function DesktopProgView(props: DesktopProgViewProps) {
                                   key={exercise.id}
                                   draggable={!isValidated}
                                   onDragStart={() => onExerciseDragStart(selectedSession.id, exercise.id)}
-                                  onDragOver={onExerciseDragOver}
+                                  onDragOver={handleDragOverWithScroll}
                                   onDrop={(e) => onExerciseDrop(e, selectedSession.id, exercise.id)}
                                   className={grouped ? "border-l-4 border-l-primary/60" : ""}
                                 >
@@ -1891,13 +1908,26 @@ export function DesktopProgView(props: DesktopProgViewProps) {
                                             className={`border-l-4 ${ssColor.border} ${ssColor.row}`}
                                             draggable={!isValidated}
                                             onDragStart={() => onExerciseDragStart(selectedSession.id, ex.id)}
-                                            onDragOver={onExerciseDragOver}
+                                            onDragOver={handleDragOverWithScroll}
                                             onDrop={(e) => onExerciseDrop(e, selectedSession.id, ex.id)}
                                           >
                                             {/* ── Marge SS ── */}
                                             {exIndex === 0 ? (
                                               <TableCell className={`w-[72px] align-top p-1.5 border-r border-dashed border-border/20 ${ssColor.header}`}>
                                                 <div className="flex flex-col items-center gap-1 text-center">
+                                                  {!isValidated && onSuperSetDragStart && (
+                                                    <div
+                                                      draggable
+                                                      onDragStart={(e) => {
+                                                        e.stopPropagation();
+                                                        onSuperSetDragStart(selectedSession.id, ex.super_set_group!);
+                                                      }}
+                                                      className="cursor-grab active:cursor-grabbing text-current opacity-40 hover:opacity-80 transition-opacity"
+                                                      title="Déplacer le bloc entier"
+                                                    >
+                                                      <GripVertical className="h-3 w-3" />
+                                                    </div>
+                                                  )}
                                                   <span className={`text-[11px] font-black leading-none px-1.5 py-0.5 rounded whitespace-nowrap ${ssColor.badge}`}>
                                                     SS {ssNumber}
                                                   </span>
@@ -2093,7 +2123,7 @@ export function DesktopProgView(props: DesktopProgViewProps) {
                                       className={`${inGroup ? "border-b-0" : ""}`}
                                       draggable={!isValidated}
                                       onDragStart={() => onExerciseDragStart(selectedSession.id, exercise.id)}
-                                      onDragOver={onExerciseDragOver}
+                                      onDragOver={handleDragOverWithScroll}
                                       onDrop={(e) => onExerciseDrop(e, selectedSession.id, exercise.id)}
                                     >
                                       <TableCell className="w-[72px] text-center align-middle border-r border-dashed border-border/20 p-1">

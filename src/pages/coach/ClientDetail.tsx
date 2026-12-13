@@ -355,6 +355,7 @@ export default function ClientDetail() {
   const [draggedSessionId, setDraggedSessionId] = useState<number | null>(null);
   const [draggedExerciseId, setDraggedExerciseId] = useState<number | null>(null);
   const [draggedSessionForExercise, setDraggedSessionForExercise] = useState<number | null>(null);
+  const [draggedSuperSetGroup, setDraggedSuperSetGroup] = useState<string | null>(null);
   const [headerMonotony, setHeaderMonotony] = useState<number | null>(null);
   const [headerInjury, setHeaderInjury] = useState<{ avgPain: number; location: string } | null>(null);
   const [selectedEffortType, setSelectedEffortType] = useState<"renfo" | "course" | "velo" | "natation" | "triathlon" | "physio">("physio");
@@ -4212,7 +4213,14 @@ export default function ClientDetail() {
 
   // Drag & Drop handlers pour les exercices
   const handleExerciseDragStart = (sessionId: number, exerciseId: number) => {
+    setDraggedSuperSetGroup(null);
     setDraggedExerciseId(exerciseId);
+    setDraggedSessionForExercise(sessionId);
+  };
+
+  const handleSuperSetDragStart = (sessionId: number, groupId: string) => {
+    setDraggedExerciseId(null);
+    setDraggedSuperSetGroup(groupId);
     setDraggedSessionForExercise(sessionId);
   };
 
@@ -4224,6 +4232,26 @@ export default function ClientDetail() {
     e.preventDefault();
     e.stopPropagation();
 
+    // ── Drag d'un bloc superset entier ──
+    if (draggedSuperSetGroup !== null && draggedSessionForExercise !== null) {
+      const sourceExercises = sessionExercises[draggedSessionForExercise] || [];
+      const groupExercises = sourceExercises.filter((ex) => ex.super_set_group === draggedSuperSetGroup);
+      const withoutGroup = sourceExercises.filter((ex) => ex.super_set_group !== draggedSuperSetGroup);
+      const insertAt = withoutGroup.findIndex((ex) => ex.id === targetExerciseId);
+      const idx = insertAt === -1 ? withoutGroup.length : insertAt;
+      const newExercises = [
+        ...withoutGroup.slice(0, idx),
+        ...groupExercises,
+        ...withoutGroup.slice(idx),
+      ];
+      setSessionExercises({ ...sessionExercises, [draggedSessionForExercise]: newExercises });
+      setDraggedSuperSetGroup(null);
+      setDraggedSessionForExercise(null);
+      toast.success("Super-set déplacé !");
+      return;
+    }
+
+    // ── Drag d'un exercice individuel ──
     if (
       draggedExerciseId === null ||
       draggedSessionForExercise === null ||
@@ -5200,6 +5228,7 @@ export default function ClientDetail() {
               onExerciseDragStart={handleExerciseDragStart}
               onExerciseDragOver={handleExerciseDragOver}
               onExerciseDrop={handleExerciseDrop}
+              onSuperSetDragStart={handleSuperSetDragStart}
               collapsedSeriesExercises={collapsedSeriesExercises}
               setCollapsedSeriesExercises={setCollapsedSeriesExercises}
               autoOpenExercise={!isMobile ? autoOpenExercise : null}
