@@ -1926,7 +1926,7 @@ export function DesktopProgView(props: DesktopProgViewProps) {
                                                 {!isValidated && (
                                                   <Button variant="ghost" size="sm"
                                                     className="h-4 w-4 p-0 rounded-full text-primary/30 hover:text-primary hover:bg-primary/10"
-                                                    onClick={() => onToggleSuperSet(selectedSession.id, ex.id)}
+                                                    onClick={() => onToggleSuperSet(selectedSession.id, groupExercises[exIndex - 1].id)}
                                                     title="Délier ces deux exercices">
                                                     <Unlink2 className="h-2.5 w-2.5" />
                                                   </Button>
