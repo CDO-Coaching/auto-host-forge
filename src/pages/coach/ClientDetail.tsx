@@ -3,6 +3,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CoachNoteReader } from "@/components/CoachNoteReader";
 import { PrevWeekRecapDialog } from "@/components/PrevWeekRecapDialog";
+import { MesoTransitionDialog } from "@/components/MesoTransitionDialog";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -4356,6 +4357,14 @@ export default function ClientDetail() {
       {/* Notes de coaching : pastille flottante + modale centrée (lecture au propre) */}
       {athleteId && (
         <CoachNoteReader athleteId={athleteId} athleteName={`${athlete.first_name} ${athlete.last_name}`.trim()} />
+      )}
+      {/* Rappel de fin de mésocycle : fenêtre flottante à l'arrivée sur la page */}
+      {athleteId && (
+        <MesoTransitionDialog
+          athleteId={athleteId}
+          athleteName={`${athlete.first_name} ${athlete.last_name}`.trim()}
+          onGoToObjectives={() => setActiveTab("objectifs")}
+        />
       )}
       {/* Bilan semaine précédente : fenêtre flottante le lundi (desktop) */}
       {!isMobile && athleteId && (
