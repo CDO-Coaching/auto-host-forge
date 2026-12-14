@@ -259,7 +259,7 @@ export default function ClientDetail() {
   const [isValidated, setIsValidated] = useState(false);
   const [sessionExercises, setSessionExercises] = useState<Record<number, Exercise[]>>({});
   const [undoStack, setUndoStack] = useState<Array<{ sessions: Session[]; sessionExercises: Record<number, Exercise[]> }>>([]);
-  const [libraryExercises, setLibraryExercises] = useState<Array<{ id: string; name: string; muscle_principal?: string | null; muscles_second?: string[] | null; unilateral?: boolean; category?: string }>>([]);
+  const [libraryExercises, setLibraryExercises] = useState<Array<{ id: string; name: string; muscle_principal?: string | null; muscles_second?: string[] | null; unilateral?: boolean; category?: string; video_url?: string | null }>>([]);
   const [historicalWeeks, setHistoricalWeeks] = useState<any[]>([]);
   const [allTrainingWeeks, setAllTrainingWeeks] = useState<any[]>([]); // all weeks (validated or not)
   const [selectedHistoricalWeek, setSelectedHistoricalWeek] = useState<any>(null);

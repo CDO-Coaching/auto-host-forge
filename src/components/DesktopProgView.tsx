@@ -350,7 +350,7 @@ export interface DesktopProgViewProps {
   selectedWeek: { week: number; year: number };
   availableWeeks: Array<{ week: number; year: number; monday: Date }>;
   isValidated: boolean;
-  libraryExercises: Array<{ id: string; name: string; unilateral?: boolean; category?: string }>;
+  libraryExercises: Array<{ id: string; name: string; unilateral?: boolean; category?: string; video_url?: string | null }>;
   undoStack: Array<unknown>;
   expandedSessionId: number | null;
   setExpandedSessionId: React.Dispatch<React.SetStateAction<number | null>>;
@@ -488,6 +488,22 @@ export interface DesktopProgViewProps {
   setMethodologyMaxes: (v: any) => void;
 }
 
+function normalizeExerciseName(name: string | null | undefined): string {
+  return (name || "").trim().toLowerCase();
+}
+
+function DemoVideoIcon({ visible }: { visible: boolean }) {
+  return (
+    <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center">
+      {visible && (
+        <span title="Vidéo de démonstration disponible" className="inline-flex">
+          <Video className="h-4 w-4 text-primary" aria-label="Vidéo de démonstration disponible" />
+        </span>
+      )}
+    </span>
+  );
+}
+
 // ── Component ─────────────────────────────────────────────────────────────────
 export function DesktopProgView(props: DesktopProgViewProps) {
   const {
@@ -533,6 +549,11 @@ export function DesktopProgView(props: DesktopProgViewProps) {
   const [selectedCustomSessionId, setSelectedCustomSessionId] = React.useState<string | null>(null);
   const [cardioMenuOpen, setCardioMenuOpen] = React.useState(false);
   const [showOverview, setShowOverview] = React.useState(false);
+
+  const exercisesWithVideo = React.useMemo(
+    () => new Set(libraryExercises.filter((l) => l.video_url?.trim()).map((l) => normalizeExerciseName(l.name))),
+    [libraryExercises],
+  );
 
   const exerciseScrollRef = React.useRef<HTMLDivElement>(null);
 
@@ -1813,7 +1834,7 @@ export function DesktopProgView(props: DesktopProgViewProps) {
                             <TableHead className="w-[62px]">Tempo</TableHead>
                             <TableHead className="w-[115px]">Comm.</TableHead>
                             <TableHead className="w-[76px]">Séries</TableHead>
-                            <TableHead className="w-[36px] text-center"><Video className="h-4 w-4 mx-auto" /></TableHead>
+                            <TableHead className="w-[56px] text-center"><Video className="h-4 w-4 mx-auto" /></TableHead>
                             <TableHead className="w-[28px]" />
                             <TableHead className="w-[36px]" />
                           </TableRow>
@@ -2043,8 +2064,11 @@ export function DesktopProgView(props: DesktopProgViewProps) {
                                                 </div>
                                               ) : null}
                                             </TableCell>
-                                            <TableCell className="text-center">
-                                              <Checkbox checked={ex.request_video || false} onCheckedChange={(c) => onExerciseChange(selectedSession.id, ex.id, "request_video", c === true)} disabled={isValidated} title="Demander une vidéo" />
+                                            <TableCell>
+                                              <div className="flex items-center justify-center gap-1.5">
+                                                <Checkbox checked={ex.request_video || false} onCheckedChange={(c) => onExerciseChange(selectedSession.id, ex.id, "request_video", c === true)} disabled={isValidated} title="Demander une vidéo" />
+                                                <DemoVideoIcon visible={exercisesWithVideo.has(normalizeExerciseName(ex.exercice))} />
+                                              </div>
                                             </TableCell>
                                             <TableCell />
                                             <TableCell>
@@ -2188,8 +2212,11 @@ export function DesktopProgView(props: DesktopProgViewProps) {
                                       <TableCell>
                                         <SeriesStepper sessionId={selectedSession.id} exercise={exercise} isValidated={isValidated} onExerciseChange={onExerciseChange} onAddExercise={onAddExercise} />
                                       </TableCell>
-                                      <TableCell className="text-center">
-                                        <Checkbox checked={exercise.request_video || false} onCheckedChange={(c) => onExerciseChange(selectedSession.id, exercise.id, "request_video", c === true)} disabled={isValidated} title="Demander une vidéo" />
+                                      <TableCell>
+                                        <div className="flex items-center justify-center gap-1.5">
+                                          <Checkbox checked={exercise.request_video || false} onCheckedChange={(c) => onExerciseChange(selectedSession.id, exercise.id, "request_video", c === true)} disabled={isValidated} title="Demander une vidéo" />
+                                          <DemoVideoIcon visible={exercisesWithVideo.has(normalizeExerciseName(exercise.exercice))} />
+                                        </div>
                                       </TableCell>
                                       <TableCell className="text-center">
                                         <Popover>
