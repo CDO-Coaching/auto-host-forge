@@ -50,6 +50,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ExerciseCombobox } from "@/components/ExerciseCombobox";
+import { stripAthleteFeedback } from "@/lib/athleteFeedback";
 import { getWeekNumber, getNextWeeks, getWeeksRange, formatWeekRange, getWeekYear } from "@/lib/weekUtils";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
@@ -3477,7 +3478,7 @@ export default function ClientDetail() {
   const handleCopySession = (sessionId: number) => {
     const session = sessions.find((s) => s.id === sessionId);
     if (!session) return;
-    const exercises = (sessionExercises[sessionId] || []).map((ex) => ({ ...ex }));
+    const exercises = (sessionExercises[sessionId] || []).map(stripAthleteFeedback);
     const payload = { name: session.name, session_type: session.session_type, exercises };
     try { localStorage.setItem("cdo_session_clipboard", JSON.stringify(payload)); } catch { /* ignore */ }
     setClipboardSession(payload);
@@ -3503,7 +3504,7 @@ export default function ClientDetail() {
         if (!groupMap.has(group)) groupMap.set(group, `sg_${base}_${groupMap.size}`);
         group = groupMap.get(group)!;
       }
-      return { ...ex, id: base + i + 1, super_set_group: group };
+      return { ...stripAthleteFeedback(ex), id: base + i + 1, super_set_group: group };
     });
     setSessions((prev) => [...prev, newSession]);
     setSessionExercises((prev) => ({ ...prev, [nextId]: newExercises }));
