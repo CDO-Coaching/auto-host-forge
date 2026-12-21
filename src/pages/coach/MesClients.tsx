@@ -12,7 +12,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Label } from "@/components/ui/label";
 import { useNavigate } from "react-router-dom";
-import { getWeekNumber, getWeekYear } from "@/lib/weekUtils";
+import { getWeekNumber, getWeekYear, getWeeksInIsoYear } from "@/lib/weekUtils";
 import { PauseReminderDialog } from "@/components/PauseReminderDialog";
 import { useAthleteSubscriptionStatus } from "@/hooks/useAthleteSubscriptionStatus";
 import { AvailabilityRequestButton } from "@/components/AvailabilityRequestButton";
@@ -179,8 +179,8 @@ export default function MesClients() {
             let targetYear = currentYear;
             
             // Gérer le passage d'année (52 ou 53 semaines)
-            if (targetWeek > 52) {
-              targetWeek = targetWeek - 52;
+            if (targetWeek > getWeeksInIsoYear(currentYear)) {
+              targetWeek = targetWeek - getWeeksInIsoYear(currentYear);
               targetYear = currentYear + 1;
             }
 

@@ -75,7 +75,7 @@ import {
   calculateCardioMetrics,
   formatCardioSessionDuration,
 } from "@/lib/cardioCalculations";
-import { formatWeekRange } from "@/lib/weekUtils";
+import { formatWeekRange, getWeeksInIsoYear } from "@/lib/weekUtils";
 import { HeartRateZonesBar } from "@/components/HeartRateZonesBar";
 import { RunSessionAnalysis } from "@/components/RunSessionAnalysis";
 
@@ -596,13 +596,13 @@ export function DesktopProgView(props: DesktopProgViewProps) {
   const goToPrevWeek = () => {
     let { week, year } = selectedWeek;
     week--;
-    if (week < 1) { year--; week = 52; }
+    if (week < 1) { year--; week = getWeeksInIsoYear(year); }
     onWeekChange(week, year);
   };
   const goToNextWeek = () => {
     let { week, year } = selectedWeek;
     week++;
-    if (week > 52) { year++; week = 1; }
+    if (week > getWeeksInIsoYear(year)) { year++; week = 1; }
     onWeekChange(week, year);
   };
 

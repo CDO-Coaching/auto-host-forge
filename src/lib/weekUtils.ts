@@ -1,4 +1,4 @@
-import { getWeek, getISOWeekYear, startOfWeek, endOfWeek, addWeeks, setWeek } from "date-fns";
+import { getWeek, getISOWeek, getISOWeekYear, startOfWeek, endOfWeek, addWeeks, setWeek } from "date-fns";
 
 /**
  * Calcule le numéro de semaine ISO basé sur le lundi comme premier jour de la semaine
@@ -17,6 +17,13 @@ export function getWeekNumber(date: Date): number {
  */
 export function getWeekYear(date: Date): number {
   return getISOWeekYear(date);
+}
+
+/**
+ * Nombre de semaines ISO d'une année (52 ou 53). Le 28 décembre est toujours dans la dernière semaine ISO.
+ */
+export function getWeeksInIsoYear(year: number): number {
+  return getISOWeek(new Date(year, 11, 28));
 }
 
 /**

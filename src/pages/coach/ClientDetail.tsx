@@ -51,7 +51,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ExerciseCombobox } from "@/components/ExerciseCombobox";
 import { stripAthleteFeedback } from "@/lib/athleteFeedback";
-import { getWeekNumber, getNextWeeks, getWeeksRange, formatWeekRange, getWeekYear } from "@/lib/weekUtils";
+import { getWeekNumber, getNextWeeks, getWeeksRange, formatWeekRange, getWeekYear, getWeeksInIsoYear } from "@/lib/weekUtils";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   Dialog,
@@ -1102,8 +1102,8 @@ export default function ClientDetail() {
     let previousWeek = currentWeek - 1;
     let previousYear = currentYear;
     if (previousWeek <= 0) {
-      previousWeek = 52;
       previousYear = currentYear - 1;
+      previousWeek = getWeeksInIsoYear(previousYear);
     }
 
     // Trouver la semaine précédente validée
@@ -2845,7 +2845,7 @@ export default function ClientDetail() {
         // Calculate next week
         let nextWeek = selectedWeekToProgram.week + 1;
         let nextYear = selectedWeekToProgram.year;
-        if (nextWeek > 52) {
+        if (nextWeek > getWeeksInIsoYear(nextYear)) {
           nextWeek = 1;
           nextYear += 1;
         }
@@ -3046,8 +3046,8 @@ export default function ClientDetail() {
     let previousWeek = selectedWeekToProgram.week - 1;
     let previousYear = selectedWeekToProgram.year;
     if (previousWeek <= 0) {
-      previousWeek = 52;
       previousYear = selectedWeekToProgram.year - 1;
+      previousWeek = getWeeksInIsoYear(previousYear);
     }
 
     try {

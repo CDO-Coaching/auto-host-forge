@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
 import { format, subDays, startOfWeek, endOfWeek, getISOWeek, differenceInDays } from "date-fns";
 import { fr } from "date-fns/locale";
-import { getWeekYear } from "@/lib/weekUtils";
+import { getWeekYear, getWeeksInIsoYear } from "@/lib/weekUtils";
 import { Heart, CheckCircle2, Clock, Calendar, AlertTriangle, Target, Flag, PlayCircle, Circle } from "lucide-react";
 import { CartesianGrid, Line, LineChart, ReferenceArea, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { CoachSessionDetailDialog } from "@/components/CoachSessionDetailDialog";
@@ -93,8 +93,8 @@ export function CoachClientSummaryView({ athleteId, athleteName, column = "full"
   let previousWeekNumber = currentWeekNumber - 1;
   let previousYear = currentYear;
   if (previousWeekNumber <= 0) {
-    previousWeekNumber = 52;
     previousYear = currentYear - 1;
+    previousWeekNumber = getWeeksInIsoYear(previousYear);
   }
 
   useEffect(() => {
