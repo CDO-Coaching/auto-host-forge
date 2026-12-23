@@ -1,5 +1,6 @@
-import { useState, type ReactNode, type CSSProperties } from "react";
+import { useState, useEffect, type ReactNode, type CSSProperties } from "react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { setAudioSessionType, enableMixableAudioSession } from "@/lib/audioSession";
 
 /** Extrait l'id YouTube d'une URL (shorts, watch, youtu.be, embed). */
 export function youtubeId(url: string | null | undefined): string | null {
@@ -26,6 +27,14 @@ type Props = {
 export function ExerciseVideoDialog({ url, title, children, className, style, fallbackExternal = true }: Props) {
   const [open, setOpen] = useState(false);
   const id = youtubeId(url);
+
+  // Le mode audio « transient » de l'app (mélange avec la musique) rend les vidéos
+  // muettes sur iOS : pendant la lecture d'une démo, on passe en « playback ».
+  useEffect(() => {
+    if (!open) return;
+    setAudioSessionType("playback");
+    return () => enableMixableAudioSession();
+  }, [open]);
 
   if (!url) return null;
 

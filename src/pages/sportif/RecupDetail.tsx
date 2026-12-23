@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
-import { enableMixableAudioSession } from "@/lib/audioSession";
+import { enableMixableAudioSession, setAudioSessionType } from "@/lib/audioSession";
 import { parseRecupSeconds } from "@/lib/parseRecup";
 import { ArrowLeft, Play, Pause, ChevronLeft, ChevronRight, X, RotateCcw, Dumbbell, Clock, CheckCircle2, Youtube } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
@@ -146,6 +146,12 @@ export default function RecupDetail() {
   const [switchLabel, setSwitchLabel] = useState("Change de côté");
 
   const [videoOpen, setVideoOpen] = useState(false);
+  // Vidéo de démo : le mode audio « transient » la rend muette sur iOS → « playback » pendant la lecture.
+  useEffect(() => {
+    if (!videoOpen) return;
+    setAudioSessionType("playback");
+    return () => enableMixableAudioSession();
+  }, [videoOpen]);
   const [sessionStart, setSessionStart] = useState<number | null>(null);
   const [elapsed, setElapsed] = useState(0);
   const [completionOpen, setCompletionOpen] = useState(false);
