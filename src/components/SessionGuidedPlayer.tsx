@@ -64,13 +64,24 @@ export function SessionGuidedPlayer({
 
   useEffect(() => { orderedRef.current = orderedSteps; }, [orderedSteps]);
 
+  // Les saisies (RPE, charges…) survivent à un rechargement de l'app : sinon la
+  // série suivante réécrirait en base un tableau sans les séries précédentes.
+  const resultsKey = storageKey ? `${storageKey}:results` : null;
+  useEffect(() => {
+    if (!resultsKey) return;
+    try { resultsRef.current = JSON.parse(localStorage.getItem(resultsKey) || "{}") || {}; } catch { /* ignore */ }
+  }, [resultsKey]);
+
   const saveProgress = (idx: number) => {
     if (!storageKey) return;
     try {
       localStorage.setItem(storageKey, JSON.stringify({ order: orderedRef.current.map((s) => s.id), idx }));
     } catch { /* ignore */ }
   };
-  const clearProgress = () => { if (storageKey) { try { localStorage.removeItem(storageKey); } catch { /* ignore */ } } };
+  const clearProgress = () => {
+    if (!storageKey) return;
+    try { localStorage.removeItem(storageKey); localStorage.removeItem(`${storageKey}:results`); } catch { /* ignore */ }
+  };
 
   // Reporter un (ou plusieurs, pour un superset) exercice(s) en fin de séance.
   const deferExercises = (exIds: string[]) => {
@@ -126,6 +137,7 @@ export function SessionGuidedPlayer({
   const setResult = (exId: string, i: number, patch: Partial<SerieResult>) => {
     const arr = resultsRef.current[exId] || (resultsRef.current[exId] = []);
     arr[i] = { ...(arr[i] || {}), ...patch };
+    if (resultsKey) { try { localStorage.setItem(resultsKey, JSON.stringify(resultsRef.current)); } catch { /* ignore */ } }
     void persist(exId);
   };
 

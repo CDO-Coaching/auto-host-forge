@@ -129,7 +129,7 @@ export function GuidedOverlay({ steps, onClose, onFinish, initialIdx, onStepChan
   }, [step?.id, step?.seconds, isRecup, isWorkDur]);
 
   const clearTimerKey = (s: GuidedStep | undefined) => {
-    if (s?.id) localStorage.removeItem(`guided-timer-${s.id}`);
+    if (s?.id) { localStorage.removeItem(`guided-timer-${s.id}`); localStorage.removeItem(`guided-rpe-done-${s.id}`); }
   };
 
   const goNext = () => {
@@ -139,7 +139,7 @@ export function GuidedOverlay({ steps, onClose, onFinish, initialIdx, onStepChan
   };
   const goPrev = () => {
     // Depuis l'écran de récup : retour à l'écran RPE de la même série (le chrono continue).
-    if (isRecup && step?.onRpe && rpeDone) { setRpeDone(false); return; }
+    if (isRecup && step?.onRpe && rpeDone) { localStorage.removeItem(`guided-rpe-done-${step.id}`); setRpeDone(false); return; }
     clearTimerKey(step);
     setIdx((i) => Math.max(0, i - 1));
   };
@@ -164,7 +164,8 @@ export function GuidedOverlay({ steps, onClose, onFinish, initialIdx, onStepChan
     setCharge(carry?.charge ?? step.targetCharge ?? "");
     setComment(""); setShowComment(false); setShowEdit(false); setErr("");
     setRpeAck({});
-    setRpeDone(false);
+    // RPE déjà validé avant d'avoir quitté l'écran (app rechargée) : on reste sur la récup.
+    setRpeDone(localStorage.getItem(`guided-rpe-done-${step.id}`) === "1");
     // Le récap « Série validée » ne vaut que pour la série qu'on vient de finir.
     if (step.type !== "recup") setLastDone(null);
     // Tentative de restauration depuis localStorage (recup ET work en durée)
@@ -310,7 +311,11 @@ export function GuidedOverlay({ steps, onClose, onFinish, initialIdx, onStepChan
     if (step.onComment && comment.trim()) step.onComment(comment.trim());
     setErr("");
     // Récup en cours, ou fin d'exercice (écran de transition « Suivant ») : on reste.
-    if (restRunning || step.endOfExercise) { setRpeDone(true); return; }
+    if (restRunning || step.endOfExercise) {
+      try { localStorage.setItem(`guided-rpe-done-${step.id}`, "1"); } catch { /* ignore */ }
+      setRpeDone(true);
+      return;
+    }
     goNext();
   };
   // Écran de récup → « Passer la récup » (volontaire) ou « Continuer » une fois finie.
