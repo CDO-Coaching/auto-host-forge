@@ -9,7 +9,7 @@
  * threaded through props. This component is purely presentational.
  */
 
-import React from "react";
+import React, { useState } from "react";
 import {
   ChevronLeft,
   ChevronRight,
