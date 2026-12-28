@@ -78,13 +78,19 @@ interface ExerciseComboboxProps {
   autoOpen?: boolean;
   onAutoOpenHandled?: () => void;
   onExerciseCreated?: (ex: LibraryExercise) => void;
+  /** Mode « poids du corps » (séance hors salle), choisi pour la séance en cours. */
+  bodyweight?: boolean;
+  onBodyweightChange?: (value: boolean) => void;
 }
+
+const isBodyweight = (e: LibraryExercise) => norm(e.equipment || "").includes("poids du corps");
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export function ExerciseCombobox({
   value, onChange, exercises, disabled,
   autoOpen, onAutoOpenHandled, onExerciseCreated,
+  bodyweight = false, onBodyweightChange,
 }: ExerciseComboboxProps) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -121,7 +127,7 @@ export function ExerciseCombobox({
   );
 
   const displayedExercises = useMemo(() => {
-    let list = exercises;
+    let list = bodyweight ? exercises.filter(isBodyweight) : exercises;
     // Muscles : le 1er muscle sélectionné doit être le muscle PRINCIPAL de l'exo,
     // les muscles suivants affinent (présents en principal ou secondaire).
     if (fMuscles.length) {
@@ -159,11 +165,12 @@ export function ExerciseCombobox({
         });
     }
     return list;
-  }, [exercises, fMuscles, fEquip, fCats, fCoef, search]);
+  }, [exercises, fMuscles, fEquip, fCats, fCoef, search, bodyweight]);
 
   const recentExercises = useMemo(
-    () => recentNames.map((n) => exercises.find((e) => e.name === n)).filter(Boolean) as LibraryExercise[],
-    [recentNames, exercises],
+    () => (recentNames.map((n) => exercises.find((e) => e.name === n)).filter(Boolean) as LibraryExercise[])
+      .filter((e) => !bodyweight || isBodyweight(e)),
+    [recentNames, exercises, bodyweight],
   );
 
   const showRecents = !search.trim() && activeFilterCount === 0 && recentExercises.length > 0;
@@ -185,8 +192,8 @@ export function ExerciseCombobox({
     try {
       const { data, error } = await supabase
         .from("exercise_library")
-        .insert({ name: trimmed })
-        .select("id, name, muscle_principal, muscles_second")
+        .insert(bodyweight ? { name: trimmed, equipment: "Poids du corps" } : { name: trimmed })
+        .select("id, name, muscle_principal, muscles_second, equipment")
         .single();
       if (error) throw error;
       onExerciseCreated?.(data as LibraryExercise);
@@ -225,6 +232,15 @@ export function ExerciseCombobox({
             value={search}
             onValueChange={setSearch}
           />
+
+          {onBodyweightChange && (
+            <div className="flex items-center gap-2 border-b px-3 py-1.5">
+              <MuscleChip label="🤸 Poids du corps" active={bodyweight} onClick={() => onBodyweightChange(!bodyweight)} />
+              <span className="text-[11px] text-muted-foreground">
+                {bodyweight ? "Activé pour cette séance" : "Pour les séances hors salle"}
+              </span>
+            </div>
+          )}
 
           <div className="flex flex-col min-h-0 flex-1 sm:flex-row sm:items-stretch">
           {/* Filtres — tout visible, sans repli */}

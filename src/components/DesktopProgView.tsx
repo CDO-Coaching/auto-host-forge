@@ -207,8 +207,10 @@ function SeriesStepper({
           const nextExEl = curIdx >= 0 && curIdx < fields.length - 1 ? fields[curIdx + 1] : null;
           const nextExId = nextExEl?.getAttribute("data-exercise");
           if (nextExId) {
-            const repsEl = document.querySelector(`[data-session="${sessionId}"][data-exercise="${nextExId}"][data-field="reps"]`) as HTMLInputElement;
-            if (repsEl) { repsEl.focus(); repsEl.select(); }
+            // Ligne suivante : on se place sur le choix de l'exercice (liste ouverte s'il est vide).
+            const trigger = nextExEl?.querySelector('[role="combobox"]') as HTMLButtonElement | null;
+            trigger?.focus();
+            if (trigger?.textContent?.includes("Sélectionner un exercice")) trigger.click();
           } else {
             onAddExercise(sessionId);
             setTimeout(() => {
@@ -545,6 +547,16 @@ export function DesktopProgView(props: DesktopProgViewProps) {
     athleteFcMax = null,
     athleteFcRepos = null,
   } = props;
+
+  // Mode « poids du corps » de la liste d'exercices, propre à chaque séance.
+  const [bodyweightSessions, setBodyweightSessions] = useState<Record<string, boolean>>({});
+  const bodyweightProps = (sessionId: number) => {
+    const key = `${athleteId}-${selectedWeek.year}-${selectedWeek.week}-${sessionId}`;
+    return {
+      bodyweight: !!bodyweightSessions[key],
+      onBodyweightChange: (v: boolean) => setBodyweightSessions((prev) => ({ ...prev, [key]: v })),
+    };
+  };
 
   const [selectedCustomSessionId, setSelectedCustomSessionId] = React.useState<string | null>(null);
   const [cardioMenuOpen, setCardioMenuOpen] = React.useState(false);
@@ -1727,6 +1739,7 @@ export function DesktopProgView(props: DesktopProgViewProps) {
                                     <div className="flex items-center gap-2">
                                       {!isValidated && <GripVertical className="h-4 w-4 text-muted-foreground cursor-grab" />}
                                       <ExerciseCombobox
+                                        {...bodyweightProps(selectedSession.id)}
                                         value={exercise.exercice}
                                         onChange={(v) => onExerciseChange(selectedSession.id, exercise.id, "exercice", v)}
                                         exercises={libraryExercises.filter((ex) => { const c = (ex.category || "").toLowerCase(); return c.includes("mobilit") || c.includes("souplesse"); })}
@@ -1990,6 +2003,7 @@ export function DesktopProgView(props: DesktopProgViewProps) {
                                                 {!isValidated && <GripVertical className="h-4 w-4 text-muted-foreground cursor-grab" />}
                                                 <div className="flex-1 min-w-0" data-session={selectedSession.id} data-exercise={ex.id} data-field="exercice">
                                                   <ExerciseCombobox
+                                                    {...bodyweightProps(selectedSession.id)}
                                                     value={ex.exercice}
                                                     onChange={(v) => {
                                                       onExerciseChange(selectedSession.id, ex.id, "exercice", v);
@@ -2158,6 +2172,7 @@ export function DesktopProgView(props: DesktopProgViewProps) {
                                           {!isValidated && <GripVertical className="h-4 w-4 text-muted-foreground cursor-grab" />}
                                           <div className="flex-1 min-w-0" data-session={selectedSession.id} data-exercise={exercise.id} data-field="exercice">
                                             <ExerciseCombobox
+                                              {...bodyweightProps(selectedSession.id)}
                                               value={exercise.exercice}
                                               onChange={(v) => {
                                                 onExerciseChange(selectedSession.id, exercise.id, "exercice", v);
