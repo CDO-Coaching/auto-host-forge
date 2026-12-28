@@ -548,13 +548,16 @@ export function DesktopProgView(props: DesktopProgViewProps) {
     athleteFcRepos = null,
   } = props;
 
-  // Mode « poids du corps » de la liste d'exercices, propre à chaque séance.
+  // Mode « poids du corps » et thèmes de la liste d'exercices, propres à chaque séance.
   const [bodyweightSessions, setBodyweightSessions] = useState<Record<string, boolean>>({});
+  const [sessionThemes, setSessionThemes] = useState<Record<string, string[]>>({});
   const bodyweightProps = (sessionId: number) => {
     const key = `${athleteId}-${selectedWeek.year}-${selectedWeek.week}-${sessionId}`;
     return {
       bodyweight: !!bodyweightSessions[key],
       onBodyweightChange: (v: boolean) => setBodyweightSessions((prev) => ({ ...prev, [key]: v })),
+      themes: sessionThemes[key] ?? [],
+      onThemesChange: (v: string[]) => setSessionThemes((prev) => ({ ...prev, [key]: v })),
     };
   };
 
@@ -1740,6 +1743,8 @@ export function DesktopProgView(props: DesktopProgViewProps) {
                                       {!isValidated && <GripVertical className="h-4 w-4 text-muted-foreground cursor-grab" />}
                                       <ExerciseCombobox
                                         {...bodyweightProps(selectedSession.id)}
+                                        themes={undefined}
+                                        onThemesChange={undefined}
                                         value={exercise.exercice}
                                         onChange={(v) => onExerciseChange(selectedSession.id, exercise.id, "exercice", v)}
                                         exercises={libraryExercises.filter((ex) => { const c = (ex.category || "").toLowerCase(); return c.includes("mobilit") || c.includes("souplesse"); })}

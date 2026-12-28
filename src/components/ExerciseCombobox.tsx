@@ -81,6 +81,9 @@ interface ExerciseComboboxProps {
   /** Mode « poids du corps » (séance hors salle), choisi pour la séance en cours. */
   bodyweight?: boolean;
   onBodyweightChange?: (value: boolean) => void;
+  /** Thèmes (Mobilité, Cardio…) mémorisés pour la séance en cours. */
+  themes?: string[];
+  onThemesChange?: (value: string[]) => void;
 }
 
 const isBodyweight = (e: LibraryExercise) => norm(e.equipment || "").includes("poids du corps");
@@ -91,6 +94,7 @@ export function ExerciseCombobox({
   value, onChange, exercises, disabled,
   autoOpen, onAutoOpenHandled, onExerciseCreated,
   bodyweight = false, onBodyweightChange,
+  themes, onThemesChange,
 }: ExerciseComboboxProps) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -101,7 +105,9 @@ export function ExerciseCombobox({
   const [filtersOpen, setFiltersOpen] = useState(false); // replié par défaut (surtout mobile)
   const [fMuscles, setFMuscles] = useState<string[]>([]);
   const [fEquip, setFEquip] = useState<string[]>([]);
-  const [fCats, setFCats] = useState<string[]>([]);
+  const [localCats, setLocalCats] = useState<string[]>([]);
+  const fCats = themes ?? localCats;
+  const setFCats = onThemesChange ?? setLocalCats;
   const [fCoef, setFCoef] = useState<number[]>([]);
   const activeFilterCount = fMuscles.length + fEquip.length + fCats.length + fCoef.length;
 
@@ -234,11 +240,11 @@ export function ExerciseCombobox({
           />
 
           {onBodyweightChange && (
-            <div className="flex items-center gap-2 border-b px-3 py-1.5">
+            <div className="flex flex-wrap items-center gap-1.5 border-b px-3 py-1.5">
               <MuscleChip label="🤸 Poids du corps" active={bodyweight} onClick={() => onBodyweightChange(!bodyweight)} />
-              <span className="text-[11px] text-muted-foreground">
-                {bodyweight ? "Activé pour cette séance" : "Pour les séances hors salle"}
-              </span>
+              {onThemesChange && CAT_FILTERS.map((c) => (
+                <MuscleChip key={c.value} label={c.label} active={fCats.includes(c.value)} onClick={() => toggleIn(fCats, c.value, setFCats)} />
+              ))}
             </div>
           )}
 
