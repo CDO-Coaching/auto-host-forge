@@ -37,6 +37,8 @@ interface AthleteRelationship {
   athlete: Athlete;
   weeksAheadCount?: number; // 0 = semaine courante seulement, 1 = +1 semaine d'avance, etc.
   display_order?: number;
+  validated_week?: string | null; // semaine « validée » à la main, sans séance
+  manualDone?: boolean;
   priority_week?: string | null; // format "YYYY-WNN", prioritaire pour cette semaine
   client_address?: string | null;
   client_phone?: string | null;
@@ -114,6 +116,16 @@ export default function MesClients() {
     ]);
 
     console.log("Relations chargées:", { pendingRels, approvedRels, pausedRels, pendingError, approvedError, pausedError });
+
+    // Validations manuelles : requête à part, pour que la liste reste affichée
+    // même si la colonne n'existe pas encore en base.
+    const { data: validatedRels, error: validatedError } = await supabase
+      .from("coach_athlete_relationships")
+      .select("id, validated_week" as any)
+      .eq("coach_id", profile.id)
+      .eq("status", "approved");
+    if (validatedError) console.warn("validated_week indisponible:", validatedError.message);
+    const validatedMap = new Map(((validatedRels as any[]) || []).map((r) => [r.id, r.validated_week]));
 
     // 2) Charge les profils des athlètes concernés en une seule requête
     const athleteIds = Array.from(
@@ -212,6 +224,7 @@ export default function MesClients() {
       .map((r) => ({ 
         ...r, 
         athlete: athletesMap.get(r.athlete_id)!,
+        validated_week: validatedMap.get(r.id) ?? null,
         weeksAheadCount: athleteWeeksAheadMap.get(r.athlete_id)
       }))
       .filter((r) => !!r.athlete) as AthleteRelationship[];
@@ -609,7 +622,13 @@ export default function MesClients() {
   // par glisser-déposer) prime, départagé par nom.
   const currentWeekKey = getCurrentWeekKey();
   const groupOf = (r: AthleteRelationship) => (r.weeksAheadCount === undefined ? 0 : 1);
-  const sortedApprovedAthletes = [...approvedAthletes].sort((a, b) => {
+  // Un athlète validé à la main cette semaine compte comme « à jour ».
+  const effectiveAthletes = approvedAthletes.map((a) =>
+    a.weeksAheadCount === undefined && a.validated_week === currentWeekKey
+      ? { ...a, weeksAheadCount: 0, manualDone: true }
+      : a
+  );
+  const sortedApprovedAthletes = [...effectiveAthletes].sort((a, b) => {
     const ga = groupOf(a);
     const gb = groupOf(b);
     if (ga !== gb) return ga - gb;
@@ -691,6 +710,24 @@ export default function MesClients() {
     }
   };
 
+  // Valider la semaine sans programmer de séance (ou annuler cette validation).
+  const toggleValidated = async (relationship: AthleteRelationship) => {
+    const newValue = relationship.manualDone ? null : currentWeekKey;
+    const { error } = await supabase
+      .from("coach_athlete_relationships")
+      .update({ validated_week: newValue } as any)
+      .eq("id", relationship.id);
+    if (error) {
+      console.error("Error saving validation:", error);
+      toast.error("Erreur lors de la validation");
+      return;
+    }
+    setApprovedAthletes((prev) =>
+      prev.map((a) => (a.id === relationship.id ? { ...a, validated_week: newValue } : a))
+    );
+    toast.success(newValue ? "Semaine validée sans séance" : "Validation annulée");
+  };
+
   // « Plus tard » : envoie l'athlète tout en bas des athlètes à programmer.
   const postponeAthlete = async (id: string) => {
     const todo = sortedApprovedAthletes.filter((a) => groupOf(a) === 0);
@@ -756,7 +793,7 @@ export default function MesClients() {
               style={{ backgroundColor: `${ps.color}1f`, color: ps.color }}
             >
               <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: ps.color }} />
-              {ps.label}
+              {relationship.manualDone ? "Validé" : ps.label}
             </span>
           )}
           <div className="flex items-center gap-1 sm:gap-1.5 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
@@ -768,6 +805,17 @@ export default function MesClients() {
                 style={{ backgroundColor: "#f0b429", color: "#1a1205" }}
               >
                 <Plus className="h-3.5 w-3.5 mr-1" /> Programmer
+              </Button>
+            )}
+            {(focus || relationship.manualDone) && (
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={(e) => { e.stopPropagation(); toggleValidated(relationship); }}
+                className={`h-7 w-7 p-0 ${relationship.manualDone ? "text-green-500 hover:text-muted-foreground" : "text-muted-foreground hover:text-green-500"}`}
+                title={relationship.manualDone ? "Annuler la validation" : "Valider la semaine sans séance"}
+              >
+                <Check className="h-3.5 w-3.5" />
               </Button>
             )}
             {focus && (
@@ -856,7 +904,7 @@ export default function MesClients() {
                   {approvedAthletes.length}
                 </Badge>
                 {(() => {
-                  const validatedCount = approvedAthletes.filter(a => a.weeksAheadCount !== undefined).length;
+                  const validatedCount = effectiveAthletes.filter(a => a.weeksAheadCount !== undefined).length;
                   const totalCount = approvedAthletes.length;
                   // N'afficher que si tous ne sont pas validés
                   if (validatedCount < totalCount) {
