@@ -7,7 +7,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useUserProfile } from "@/hooks/useUserProfile";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Clock, Check, X, User, ChevronRight, Search, Pause, Play, Plus, Trash2, Pin, CreditCard, UserX, MapPin, GripVertical } from "lucide-react";
+import { Clock, Check, X, User, ChevronRight, Search, Pause, Play, Plus, Trash2, Pin, CreditCard, UserX, MapPin, GripVertical, ArrowDownToLine } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Label } from "@/components/ui/label";
@@ -673,10 +673,9 @@ export default function MesClients() {
       prev.map((a) => (orderById.has(a.id) ? { ...a, display_order: orderById.get(a.id)! } : a))
     );
 
-    // Persiste uniquement les lignes dont la position a changé
-    const start = Math.min(from, to);
-    const end = Math.max(from, to);
-    const affected = withOrder.slice(start, end + 1);
+    // Persiste toutes les lignes dont l'ordre enregistré change (y compris celles
+    // qui n'avaient pas encore d'ordre, sinon elles passeraient en bas au rechargement)
+    const affected = withOrder.filter((a, i) => ordered[i].display_order !== a.display_order);
     const results = await Promise.all(
       affected.map((a) =>
         supabase
@@ -690,6 +689,14 @@ export default function MesClients() {
       toast.error("Erreur lors de l'enregistrement de l'ordre");
       loadRelationships();
     }
+  };
+
+  // « Plus tard » : envoie l'athlète tout en bas des athlètes à programmer.
+  const postponeAthlete = async (id: string) => {
+    const todo = sortedApprovedAthletes.filter((a) => groupOf(a) === 0);
+    const last = todo[todo.length - 1];
+    if (!last || last.id === id) return;
+    await reorderAthletes(id, last.id);
   };
 
   // Rendu d'une vignette athlète. `focus` = section « à programmer » (accent or,
@@ -761,6 +768,17 @@ export default function MesClients() {
                 style={{ backgroundColor: "#f0b429", color: "#1a1205" }}
               >
                 <Plus className="h-3.5 w-3.5 mr-1" /> Programmer
+              </Button>
+            )}
+            {focus && (
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={(e) => { e.stopPropagation(); postponeAthlete(relationship.id); }}
+                className="h-7 w-7 p-0 text-muted-foreground hover:text-foreground"
+                title="Plus tard : descendre en bas de la liste à programmer"
+              >
+                <ArrowDownToLine className="h-3.5 w-3.5" />
               </Button>
             )}
             <Button
